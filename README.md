@@ -464,15 +464,15 @@ Configuration follows one rule: **nothing reads `process.env` except `config/`.*
 
 ## Testing
 
-**209 tests**, in layers, each testing what it is best placed to test.
+**210 tests**, in layers, each testing what it is best placed to test.
 
-| Layer            | Tests | What it covers                                                                                                                                    | Needs a DB? |
-| ---------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------- | :---------: |
-| `libs/domain`    |    53 | the rules, including both boundaries (exactly 80%, exactly 72 hours), timezone midnight, daylight saving, cycle-safety, determinism               |     no      |
-| `libs/contracts` |     7 | request normalisation and rejection                                                                                                               |     no      |
-| API unit         |    47 | config validation, secret merging (round-tripped through a real dotenv parser), error filter, validation pipe, mappers                            |     no      |
-| API integration  |    58 | real HTTP against a real Postgres: auth, **center isolation**, enrol rules and a double-submit race, transfer, **schema constraints**             |     yes     |
-| Web              |    44 | whole screens through the real router with a stateful fake API: **the UI after enrolling**, empty/loading/error states, sign-out wiping the cache |     no      |
+| Layer            | Tests | What it covers                                                                                                                                                | Needs a DB? |
+| ---------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------: |
+| `libs/domain`    |    53 | the rules, including both boundaries (exactly 80%, exactly 72 hours), timezone midnight, daylight saving, cycle-safety, determinism                           |     no      |
+| `libs/contracts` |     7 | request normalisation and rejection                                                                                                                           |     no      |
+| API unit         |    47 | config validation, secret merging (round-tripped through a real dotenv parser), error filter, validation pipe, mappers                                        |     no      |
+| API integration  |    59 | real HTTP against a real Postgres: auth, **center isolation**, enrol rules and a double-submit race, transfer (including two at once), **schema constraints** |     yes     |
+| Web              |    44 | whole screens through the real router with a stateful fake API: **the UI after enrolling**, empty/loading/error states, sign-out wiping the cache             |     no      |
 
 The integration suite uses its own database (`upskill_test`) and a pinned clock, so it never touches your demo data and every number is exact.
 
@@ -499,7 +499,7 @@ The brief allows Claude and asks what it was used for. I want to be specific.
 
 **Claude (Claude Code) did:** worked through the design with me and proposed options with trade-offs; wrote the domain rules test-first, then the schema, migration, seed, API, web app, tests and this README; ran every suite; and drove the app in a headless browser to check it.
 
-**What was checked by running it, not just writing it:** all 209 tests; the mutation checks above; the seed's counts and last-activity timestamps against the source JSON; the center-isolation and transfer story over real HTTP; a production build; and the UI at desktop and phone widths with a check for console errors and horizontal overflow.
+**What was checked by running it, not just writing it:** all 210 tests; the mutation checks above; the seed's counts and last-activity timestamps against the source JSON; the center-isolation and transfer story over real HTTP; a production build; and the UI at desktop and phone widths with a check for console errors and horizontal overflow.
 
 Where checking surfaced a real defect, it was fixed rather than waved through (for example: `.env` quoting that corrupted values containing quotes, found by round-tripping through a real parser; and an incremental-build setting that made `nest build` silently drop files).
 

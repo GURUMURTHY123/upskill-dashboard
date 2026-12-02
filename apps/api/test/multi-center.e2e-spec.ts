@@ -159,4 +159,28 @@ describe('multi-center', () => {
         .expect(404);
     });
   });
+
+  describe('two transfers at once', () => {
+    beforeAll(() => reseed());
+
+    it('leaves the learner in exactly one center, and one request loses cleanly', async () => {
+      const move = () =>
+        api(app).post('/api/students/s3/transfer').set(meera).send({ toCenterId: 'ctr_hyd' });
+      const results = await Promise.all([move(), move()]);
+
+      // The partial unique index allows only one open membership, so the loser fails with a
+      // conflict instead of leaving the learner in two centers or in none.
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+
+      const open = (await api(app).get('/api/students').set(karthik).expect(200)).body.map(
+        (s: { id: string }) => s.id,
+      );
+      expect(open).toContain('s3');
+      expect(
+        (await api(app).get('/api/students').set(meera).expect(200)).body.map(
+          (s: { id: string }) => s.id,
+        ),
+      ).not.toContain('s3');
+    });
+  });
 });
