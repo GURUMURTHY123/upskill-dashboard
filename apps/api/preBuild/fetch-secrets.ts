@@ -18,7 +18,13 @@ import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-sec
 import { parse } from 'dotenv';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EnvMap, mergeLayers, parseSecretJson, toDotenv, validateProfile } from '../src/config/merge-secrets';
+import {
+  EnvMap,
+  mergeLayers,
+  parseSecretJson,
+  toDotenv,
+  validateProfile,
+} from '../src/config/merge-secrets';
 
 const root = join(__dirname, '..');
 // These only say where to look. The app itself does not need them, so they are not written out.
@@ -29,7 +35,10 @@ const readEnvFile = (file: string): EnvMap => (existsSync(file) ? parse(readFile
 async function fetchSecret(secretName: string, region: string): Promise<EnvMap> {
   const client = new SecretsManagerClient({ region });
   const result = await client.send(new GetSecretValueCommand({ SecretId: secretName }));
-  if (!result.SecretString) throw new Error(`Secret "${secretName}" has no string value. Binary secrets are not supported.`);
+  if (!result.SecretString)
+    throw new Error(
+      `Secret "${secretName}" has no string value. Binary secrets are not supported.`,
+    );
   return parseSecretJson(result.SecretString);
 }
 
@@ -46,21 +55,28 @@ async function main(): Promise<void> {
     if (!region) throw new Error('AWS_REGION is required when AWS_SECRET_NAME is set.');
     secrets = await fetchSecret(secretName, region);
   } else {
-    console.warn('AWS_SECRET_NAME is not set: skipping Secrets Manager. Only profile defaults will be written.');
+    console.warn(
+      'AWS_SECRET_NAME is not set: skipping Secrets Manager. Only profile defaults will be written.',
+    );
   }
 
-  const runtime = Object.fromEntries(Object.entries(process.env).filter((e): e is [string, string] => e[1] !== undefined));
+  const runtime = Object.fromEntries(
+    Object.entries(process.env).filter((e): e is [string, string] => e[1] !== undefined),
+  );
   const merged = mergeLayers({ runtime, secrets, profile: profileValues, common });
   for (const key of POINTERS) delete merged[key];
 
   const outIndex = process.argv.indexOf('--out');
-  const out = outIndex > -1 && process.argv[outIndex + 1] ? process.argv[outIndex + 1]! : join(root, '.env');
+  const out =
+    outIndex > -1 && process.argv[outIndex + 1] ? process.argv[outIndex + 1]! : join(root, '.env');
   if (existsSync(out) && !process.argv.includes('--force')) {
     throw new Error(`${out} already exists. Re-run with --force to overwrite it.`);
   }
   writeFileSync(out, toDotenv(merged), { mode: 0o600 });
 
-  console.log(`Wrote ${out}  (profile: ${profile}, secret manager: ${secretName ? 'used' : 'skipped'})`);
+  console.log(
+    `Wrote ${out}  (profile: ${profile}, secret manager: ${secretName ? 'used' : 'skipped'})`,
+  );
   console.log(`Variables: ${Object.keys(merged).sort().join(', ')}`);
 }
 

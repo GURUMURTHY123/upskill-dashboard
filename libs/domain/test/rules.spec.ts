@@ -1,11 +1,18 @@
 import {
-  RULES, arePrerequisitesMet, completionRatio, courseStatus, computeEarnedSkills,
-  isSkillEarned, learnerStatus, toPercent,
+  RULES,
+  arePrerequisitesMet,
+  completionRatio,
+  courseStatus,
+  computeEarnedSkills,
+  isSkillEarned,
+  learnerStatus,
+  toPercent,
 } from '../src';
 import { AISHA, COURSES, ROHAN, byCourse, d, progress } from './fixtures';
 
 describe('completionRatio / toPercent', () => {
-  it('is 0 for a course with no lessons instead of NaN', () => expect(completionRatio(0, 0)).toBe(0));
+  it('is 0 for a course with no lessons instead of NaN', () =>
+    expect(completionRatio(0, 0)).toBe(0));
   it('clamps to [0, 1]', () => {
     expect(completionRatio(15, 12)).toBe(1);
     expect(completionRatio(-1, 12)).toBe(0);
@@ -15,8 +22,10 @@ describe('completionRatio / toPercent', () => {
 
 describe('skill earned: course is at least 80% complete', () => {
   it('earns at exactly 80%', () => expect(isSkillEarned(completionRatio(4, 5))).toBe(true));
-  it('earns at exactly 80% on awkward denominators', () => expect(isSkillEarned(completionRatio(12, 15))).toBe(true));
-  it('does not earn just below 80%', () => expect(isSkillEarned(completionRatio(79, 100))).toBe(false));
+  it('earns at exactly 80% on awkward denominators', () =>
+    expect(isSkillEarned(completionRatio(12, 15))).toBe(true));
+  it('does not earn just below 80%', () =>
+    expect(isSkillEarned(completionRatio(79, 100))).toBe(false));
   it('uses the named threshold', () => expect(RULES.SKILL_EARNED_MIN_RATIO).toBe(0.8));
 
   it('JavaScript Essentials at 10/12 (83%) earns javascript and frontend', () => {
@@ -84,7 +93,8 @@ describe('at-risk: inactive for MORE than 3 days', () => {
 
 describe('learner status rolls up the courses', () => {
   const st = (s: 'completed' | 'on-track' | 'at-risk') => ({ status: s }) as never;
-  it('is idle with nothing in progress', () => expect(learnerStatus([st('completed')])).toBe('idle'));
+  it('is idle with nothing in progress', () =>
+    expect(learnerStatus([st('completed')])).toBe('idle'));
   it('is idle with no courses at all', () => expect(learnerStatus([])).toBe('idle'));
   it('is at-risk when any in-progress course is at-risk', () =>
     expect(learnerStatus([st('on-track'), st('at-risk')])).toBe('at-risk'));

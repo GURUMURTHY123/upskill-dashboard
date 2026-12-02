@@ -5,9 +5,14 @@ import { AllExceptionsFilter } from './all-exceptions.filter';
 function run(exception: unknown) {
   const json = jest.fn();
   const status = jest.fn().mockReturnValue({ json });
-  const host = { switchToHttp: () => ({ getResponse: () => ({ status }) }) } as unknown as ArgumentsHost;
+  const host = {
+    switchToHttp: () => ({ getResponse: () => ({ status }) }),
+  } as unknown as ArgumentsHost;
   new AllExceptionsFilter().catch(exception, host);
-  return { code: status.mock.calls[0]![0] as number, body: json.mock.calls[0]![0] as Record<string, unknown> };
+  return {
+    code: status.mock.calls[0]![0] as number,
+    body: json.mock.calls[0]![0] as Record<string, unknown>,
+  };
 }
 
 describe('AllExceptionsFilter', () => {
@@ -25,17 +30,25 @@ describe('AllExceptionsFilter', () => {
   });
 
   it('passes validation details through', () => {
-    const { body } = run(new ConflictException({ message: 'bad', details: [{ path: 'x', message: 'y' }] }));
+    const { body } = run(
+      new ConflictException({ message: 'bad', details: [{ path: 'x', message: 'y' }] }),
+    );
     expect(body.details).toEqual([{ path: 'x', message: 'y' }]);
   });
 
   it('maps a unique-constraint violation to 409', () => {
-    const e = new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+    const e = new Prisma.PrismaClientKnownRequestError('dup', {
+      code: 'P2002',
+      clientVersion: 'x',
+    });
     expect(run(e).code).toBe(409);
   });
 
   it('maps a missing record to 404', () => {
-    const e = new Prisma.PrismaClientKnownRequestError('gone', { code: 'P2025', clientVersion: 'x' });
+    const e = new Prisma.PrismaClientKnownRequestError('gone', {
+      code: 'P2025',
+      clientVersion: 'x',
+    });
     expect(run(e).code).toBe(404);
   });
 

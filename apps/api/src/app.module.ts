@@ -14,7 +14,11 @@ import { RecommendationsModule } from './recommendations/recommendations.module'
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'], validate: validateEnv }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env', '../../.env'],
+      validate: validateEnv,
+    }),
     SecretsModule,
     PrismaModule,
     ClockModule,

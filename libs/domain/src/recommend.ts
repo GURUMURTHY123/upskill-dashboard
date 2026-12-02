@@ -1,4 +1,10 @@
-import { arePrerequisitesMet, completionRatio, computeEarnedSkills, isCourseComplete, ratioOf } from './rules';
+import {
+  arePrerequisitesMet,
+  completionRatio,
+  computeEarnedSkills,
+  isCourseComplete,
+  ratioOf,
+} from './rules';
 import { humanizeSkill } from './skills';
 import { CourseFacts, ProgressMap } from './types';
 
@@ -69,7 +75,10 @@ export function recommendNext(input: RecommendInput): Recommendation | null {
       .filter((p) => !isCourseComplete(ratioOf(progress.get(p))))
       .map((p) => byId.get(p))
       .filter((c): c is CourseFacts => c !== undefined)
-      .sort((a, b) => ratioOf(progress.get(b.id)) - ratioOf(progress.get(a.id)) || a.id.localeCompare(b.id));
+      .sort(
+        (a, b) =>
+          ratioOf(progress.get(b.id)) - ratioOf(progress.get(a.id)) || a.id.localeCompare(b.id),
+      );
 
     if (unmet.length === 0) return { courseId: id, hops };
     for (const p of unmet) {
@@ -158,4 +167,3 @@ function exploreFallback(
 }
 
 const completedOf = (progress: ProgressMap, id: string) => progress.get(id)?.completedLessons ?? 0;
-

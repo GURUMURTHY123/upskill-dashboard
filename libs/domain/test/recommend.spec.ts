@@ -86,7 +86,12 @@ describe('recommendNext rules', () => {
       { id: 'b', title: 'B', skills: ['y'], prerequisites: ['a'], totalLessons: 4 },
     ];
     expect(() =>
-      recommendNext({ goals: ['x'], courses: cyclic, progress: new Map(), enrolledCourseIds: new Set() }),
+      recommendNext({
+        goals: ['x'],
+        courses: cyclic,
+        progress: new Map(),
+        enrolledCourseIds: new Set(),
+      }),
     ).not.toThrow();
   });
 });

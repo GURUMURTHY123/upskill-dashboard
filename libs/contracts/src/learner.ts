@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { activityBucketSchema, courseStatusSchema, isoDateTime, learnerStatusSchema, skillRefSchema } from './common';
+import {
+  activityBucketSchema,
+  courseStatusSchema,
+  isoDateTime,
+  learnerStatusSchema,
+  skillRefSchema,
+} from './common';
 
 export const earnedSkillSchema = skillRefSchema.extend({
   courseId: z.string(),

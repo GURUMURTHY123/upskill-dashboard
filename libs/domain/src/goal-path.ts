@@ -1,4 +1,10 @@
-import { arePrerequisitesMet, computeEarnedSkills, isCourseComplete, ratioOf, toPercent } from './rules';
+import {
+  arePrerequisitesMet,
+  computeEarnedSkills,
+  isCourseComplete,
+  ratioOf,
+  toPercent,
+} from './rules';
 import { humanizeSkill } from './skills';
 import { CourseFacts, ProgressMap } from './types';
 
@@ -69,7 +75,8 @@ export function buildGoalPaths(input: GoalPathInput): GoalPath[] {
     // The route that is furthest along, then the shortest, then by id for stability.
     const best = [...teachers]
       .map((c) => ({ c, ratio: ratioOf(progress.get(c.id)), length: chainTo(c.id, byId).length }))
-      .sort((a, b) => b.ratio - a.ratio || a.length - b.length || a.c.id.localeCompare(b.c.id))[0]!.c;
+      .sort((a, b) => b.ratio - a.ratio || a.length - b.length || a.c.id.localeCompare(b.c.id))[0]!
+      .c;
 
     const nodes = chainTo(best.id, byId).map((course): PathNode => {
       const ratio = ratioOf(progress.get(course.id));
@@ -98,4 +105,3 @@ export function buildGoalPaths(input: GoalPathInput): GoalPath[] {
     };
   });
 }
-

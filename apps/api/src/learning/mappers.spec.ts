@@ -8,34 +8,99 @@ const TZ = 'Asia/Kolkata';
 const d = (s: string) => new Date(s);
 
 const courses: CourseFacts[] = [
-  { id: 'c1', title: 'Web Foundations', skills: ['css', 'frontend', 'html'], prerequisites: [], totalLessons: 12 },
-  { id: 'c2', title: 'JavaScript Essentials', skills: ['frontend', 'javascript'], prerequisites: ['c1'], totalLessons: 12 },
-  { id: 'c3', title: 'React Basics', skills: ['frontend', 'react'], prerequisites: ['c2'], totalLessons: 16 },
-  { id: 'c4', title: 'SQL Fundamentals', skills: ['data', 'sql'], prerequisites: [], totalLessons: 10 },
-  { id: 'c5', title: 'Building Dashboards', skills: ['dashboards', 'sql'], prerequisites: ['c4'], totalLessons: 12 },
-  { id: 'c6', title: 'User Research 101', skills: ['product', 'user-research'], prerequisites: [], totalLessons: 10 },
+  {
+    id: 'c1',
+    title: 'Web Foundations',
+    skills: ['css', 'frontend', 'html'],
+    prerequisites: [],
+    totalLessons: 12,
+  },
+  {
+    id: 'c2',
+    title: 'JavaScript Essentials',
+    skills: ['frontend', 'javascript'],
+    prerequisites: ['c1'],
+    totalLessons: 12,
+  },
+  {
+    id: 'c3',
+    title: 'React Basics',
+    skills: ['frontend', 'react'],
+    prerequisites: ['c2'],
+    totalLessons: 16,
+  },
+  {
+    id: 'c4',
+    title: 'SQL Fundamentals',
+    skills: ['data', 'sql'],
+    prerequisites: [],
+    totalLessons: 10,
+  },
+  {
+    id: 'c5',
+    title: 'Building Dashboards',
+    skills: ['dashboards', 'sql'],
+    prerequisites: ['c4'],
+    totalLessons: 12,
+  },
+  {
+    id: 'c6',
+    title: 'User Research 101',
+    skills: ['product', 'user-research'],
+    prerequisites: [],
+    totalLessons: 10,
+  },
 ];
 const catalog: Catalog = {
   courses,
   byId: new Map(courses.map((c) => [c.id, c])),
-  skillNames: { html: 'HTML', css: 'CSS', frontend: 'Frontend', javascript: 'JavaScript', react: 'React', sql: 'SQL', data: 'Data', dashboards: 'Dashboards', product: 'Product', 'user-research': 'User research' },
+  skillNames: {
+    html: 'HTML',
+    css: 'CSS',
+    frontend: 'Frontend',
+    javascript: 'JavaScript',
+    react: 'React',
+    sql: 'SQL',
+    data: 'Data',
+    dashboards: 'Dashboards',
+    product: 'Product',
+    'user-research': 'User research',
+  },
 };
 
-const prog = (courseId: string, done: number, total: number, enrolled: string, last: string): ProgressFacts => ({
-  courseId, completedLessons: done, totalLessons: total, enrolledAt: d(enrolled), lastActivityAt: d(last),
+const prog = (
+  courseId: string,
+  done: number,
+  total: number,
+  enrolled: string,
+  last: string,
+): ProgressFacts => ({
+  courseId,
+  completedLessons: done,
+  totalLessons: total,
+  enrolledAt: d(enrolled),
+  lastActivityAt: d(last),
 });
 
 const aisha: LearnerSnapshot = {
-  id: 's1', name: 'Aisha Rahman', goals: ['frontend', 'react'],
+  id: 's1',
+  name: 'Aisha Rahman',
+  goals: ['frontend', 'react'],
   progress: new Map([
     ['c1', prog('c1', 12, 12, '2026-08-12T09:00:00+05:30', '2026-09-14T18:00:00+05:30')],
     ['c2', prog('c2', 10, 12, '2026-08-28T09:00:00+05:30', '2026-10-04T20:15:00+05:30')],
     ['c3', prog('c3', 4, 16, '2026-09-15T09:00:00+05:30', '2026-10-05T12:00:00+05:30')],
   ]),
-  recentCompletions: [d('2026-10-05T12:00:00+05:30'), d('2026-10-04T20:15:00+05:30'), d('2026-10-04T08:00:00+05:30')],
+  recentCompletions: [
+    d('2026-10-05T12:00:00+05:30'),
+    d('2026-10-04T20:15:00+05:30'),
+    d('2026-10-04T08:00:00+05:30'),
+  ],
 };
 const rohan: LearnerSnapshot = {
-  id: 's2', name: 'Rohan Mehta', goals: ['sql', 'dashboards'],
+  id: 's2',
+  name: 'Rohan Mehta',
+  goals: ['sql', 'dashboards'],
   progress: new Map([
     ['c4', prog('c4', 10, 10, '2026-07-20T10:00:00+05:30', '2026-08-30T17:00:00+05:30')],
     ['c5', prog('c5', 3, 12, '2026-09-01T10:00:00+05:30', '2026-09-28T16:40:00+05:30')],
@@ -43,8 +108,12 @@ const rohan: LearnerSnapshot = {
   recentCompletions: [],
 };
 const priya: LearnerSnapshot = {
-  id: 's3', name: 'Priya Nair', goals: ['product', 'user-research'],
-  progress: new Map([['c6', prog('c6', 5, 10, '2026-09-10T11:00:00+05:30', '2026-10-03T21:10:00+05:30')]]),
+  id: 's3',
+  name: 'Priya Nair',
+  goals: ['product', 'user-research'],
+  progress: new Map([
+    ['c6', prog('c6', 5, 10, '2026-09-10T11:00:00+05:30', '2026-10-03T21:10:00+05:30')],
+  ]),
   recentCompletions: [d('2026-10-03T21:10:00+05:30')],
 };
 
@@ -61,7 +130,9 @@ describe('buildCourseViews', () => {
   it('flags a course enrolled ahead of its prerequisite', () => {
     const c3 = buildCourseViews(aisha, catalog, NOW).find((v) => v.row.courseId === 'c3')!.row;
     expect(c3.prerequisitesMet).toBe(false);
-    expect(c3.prerequisites).toEqual([{ courseId: 'c2', title: 'JavaScript Essentials', complete: false }]);
+    expect(c3.prerequisites).toEqual([
+      { courseId: 'c2', title: 'JavaScript Essentials', complete: false },
+    ]);
   });
 
   it('marks a stalled course at-risk after more than 3 days', () => {
@@ -105,7 +176,13 @@ describe('buildSummary', () => {
   });
 
   it('is idle for a learner with nothing enrolled', () => {
-    const none: LearnerSnapshot = { id: 's9', name: 'New', goals: [], progress: new Map(), recentCompletions: [] };
+    const none: LearnerSnapshot = {
+      id: 's9',
+      name: 'New',
+      goals: [],
+      progress: new Map(),
+      recentCompletions: [],
+    };
     expect(buildSummary(none, catalog, NOW, TZ).status).toBe('idle');
   });
 });
@@ -113,8 +190,14 @@ describe('buildSummary', () => {
 describe('buildAvailableCourses', () => {
   it('lists unenrolled courses, eligible first, with what blocks the rest', () => {
     const out = buildAvailableCourses(aisha, catalog);
-    expect(out.map((c) => [c.courseId, c.eligible])).toEqual([['c4', true], ['c6', true], ['c5', false]]);
-    expect(out.find((c) => c.courseId === 'c5')!.missingPrerequisites).toEqual([{ courseId: 'c4', title: 'SQL Fundamentals' }]);
+    expect(out.map((c) => [c.courseId, c.eligible])).toEqual([
+      ['c4', true],
+      ['c6', true],
+      ['c5', false],
+    ]);
+    expect(out.find((c) => c.courseId === 'c5')!.missingPrerequisites).toEqual([
+      { courseId: 'c4', title: 'SQL Fundamentals' },
+    ]);
   });
   it('omits courses the learner already has', () => {
     expect(buildAvailableCourses(aisha, catalog).map((c) => c.courseId)).not.toContain('c1');

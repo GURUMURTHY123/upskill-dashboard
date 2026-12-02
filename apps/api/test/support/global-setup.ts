@@ -12,7 +12,9 @@ export default async function globalSetup(): Promise<void> {
 
   const admin = new PrismaClient({ datasourceUrl: ADMIN_DATABASE_URL });
   try {
-    const rows = await admin.$queryRaw<Array<{ exists: boolean }>>`SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = ${dbName})`;
+    const rows = await admin.$queryRaw<
+      Array<{ exists: boolean }>
+    >`SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = ${dbName})`;
     if (!rows[0]?.exists) await admin.$executeRawUnsafe(`CREATE DATABASE "${dbName}"`);
   } finally {
     await admin.$disconnect();
@@ -20,5 +22,9 @@ export default async function globalSetup(): Promise<void> {
 
   const env = { ...process.env, DATABASE_URL: E2E_DATABASE_URL };
   execSync('npx prisma migrate deploy', { cwd: apiRoot, env, stdio: 'pipe' });
-  execSync('npx ts-node --transpile-only prisma/seed/seed.ts --literal', { cwd: apiRoot, env, stdio: 'pipe' });
+  execSync('npx ts-node --transpile-only prisma/seed/seed.ts --literal', {
+    cwd: apiRoot,
+    env,
+    stdio: 'pipe',
+  });
 }

@@ -5,12 +5,21 @@ import { Principal } from '../common/types/principal';
 import { PrismaService } from '../prisma/prisma.service';
 
 type Row = {
-  id: string; studentId: string; kind: CheckIn['kind']; note: string; createdAt: Date;
+  id: string;
+  studentId: string;
+  kind: CheckIn['kind'];
+  note: string;
+  createdAt: Date;
   coach: { id: string; name: string };
 };
 
 const toCheckIn = (r: Row): CheckIn => ({
-  id: r.id, studentId: r.studentId, coach: r.coach, kind: r.kind, note: r.note, createdAt: r.createdAt.toISOString(),
+  id: r.id,
+  studentId: r.studentId,
+  coach: r.coach,
+  kind: r.kind,
+  note: r.note,
+  createdAt: r.createdAt.toISOString(),
 });
 
 @Injectable()
@@ -31,7 +40,11 @@ export class CheckInsService {
     return rows.map(toCheckIn);
   }
 
-  async create(principal: Principal, studentId: string, input: CreateCheckInRequest): Promise<CheckIn> {
+  async create(
+    principal: Principal,
+    studentId: string,
+    input: CreateCheckInRequest,
+  ): Promise<CheckIn> {
     const row = await this.prisma.coachCheckIn.create({
       data: {
         studentId,

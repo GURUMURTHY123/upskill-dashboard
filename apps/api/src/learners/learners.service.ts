@@ -40,8 +40,12 @@ export class LearnersService {
       earned: p.earned,
       earnedBy: p.earnedBy,
       nodes: p.nodes.map((n) => ({
-        courseId: n.courseId, title: n.title, percent: n.percent, state: n.state,
-        prerequisiteIds: n.prerequisiteIds, teachesGoal: n.teachesGoal,
+        courseId: n.courseId,
+        title: n.title,
+        percent: n.percent,
+        state: n.state,
+        prerequisiteIds: n.prerequisiteIds,
+        teachesGoal: n.teachesGoal,
       })),
     }));
   }

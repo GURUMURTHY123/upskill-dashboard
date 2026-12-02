@@ -12,14 +12,20 @@ export class LearningService {
     return this.repo.loadCatalog();
   }
 
-  async forStudent(studentId: string, now: Date): Promise<{ catalog: Catalog; snapshot: LearnerSnapshot }> {
+  async forStudent(
+    studentId: string,
+    now: Date,
+  ): Promise<{ catalog: Catalog; snapshot: LearnerSnapshot }> {
     const catalog = await this.repo.loadCatalog();
     const snapshot = (await this.repo.loadSnapshots([studentId], now, catalog)).get(studentId);
     if (!snapshot) throw new NotFoundException('Learner not found.');
     return { catalog, snapshot };
   }
 
-  async forCenter(principal: Principal, now: Date): Promise<{ catalog: Catalog; snapshots: LearnerSnapshot[] }> {
+  async forCenter(
+    principal: Principal,
+    now: Date,
+  ): Promise<{ catalog: Catalog; snapshots: LearnerSnapshot[] }> {
     const catalog = await this.repo.loadCatalog();
     const ids = await this.repo.studentIdsInCenter(principal.centerId);
     const map = await this.repo.loadSnapshots(ids, now, catalog);

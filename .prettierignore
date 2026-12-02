@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+package-lock.json
+# The take-home's seed data must stay byte-for-byte as supplied.
+apps/api/prisma/seed/data
+# Applied migrations are history, not style.
+apps/api/prisma/migrations
+docs/screenshots

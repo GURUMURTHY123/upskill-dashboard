@@ -25,7 +25,13 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [context.getHandler(), context.getClass()])) return true;
+    if (
+      this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    )
+      return true;
 
     const req = context.switchToHttp().getRequest<AuthedRequest>();
     const token = this.extractToken(req.headers.authorization);
@@ -38,7 +44,10 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Your session has expired. Sign in again.');
     }
 
-    const coach = await this.prisma.coach.findUnique({ where: { id: payload.sub }, include: { center: true } });
+    const coach = await this.prisma.coach.findUnique({
+      where: { id: payload.sub },
+      include: { center: true },
+    });
     if (!coach) throw new UnauthorizedException('This account no longer exists.');
 
     req.principal = {

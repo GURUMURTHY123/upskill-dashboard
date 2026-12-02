@@ -24,14 +24,23 @@ describe('enrol', () => {
 
   it('enrols a learner in a course with no prerequisites and returns the new row', async () => {
     const res = await enroll('s3', 'c1').expect(201);
-    expect(res.body).toMatchObject({ courseId: 'c1', title: 'Web Foundations', percent: 0, completedLessons: 0, totalLessons: 12, status: 'on-track' });
+    expect(res.body).toMatchObject({
+      courseId: 'c1',
+      title: 'Web Foundations',
+      percent: 0,
+      completedLessons: 0,
+      totalLessons: 12,
+      status: 'on-track',
+    });
   });
 
   it('shows up everywhere the UI reads from, so the screen can refresh', async () => {
     const courses = (await api(app).get('/api/students/s3/courses').set(auth).expect(200)).body;
     expect(courses.map((c: { courseId: string }) => c.courseId)).toEqual(['c6', 'c1']);
 
-    const available = (await api(app).get('/api/students/s3/courses/available').set(auth).expect(200)).body;
+    const available = (
+      await api(app).get('/api/students/s3/courses/available').set(auth).expect(200)
+    ).body;
     expect(available.map((c: { courseId: string }) => c.courseId)).not.toContain('c1');
 
     const summary = (await api(app).get('/api/students/s3').set(auth).expect(200)).body;
@@ -62,10 +71,17 @@ describe('enrol', () => {
 
   it('unlocks a course only when its prerequisite is 100% complete, even though 90% already earns the skill', async () => {
     // s3 is enrolled in SQL Fundamentals (10 lessons) from the double-submit test above.
-    const enrollment = await prisma.enrollment.findUniqueOrThrow({ where: { studentId_courseId: { studentId: 's3', courseId: 'c4' } } });
+    const enrollment = await prisma.enrollment.findUniqueOrThrow({
+      where: { studentId_courseId: { studentId: 's3', courseId: 'c4' } },
+    });
     const complete = (position: number) =>
       prisma.lessonCompletion.create({
-        data: { enrollmentId: enrollment.id, courseId: 'c4', lessonId: `c4-l${position}`, completedAt: new Date('2026-10-05T10:00:00+05:30') },
+        data: {
+          enrollmentId: enrollment.id,
+          courseId: 'c4',
+          lessonId: `c4-l${position}`,
+          completedAt: new Date('2026-10-05T10:00:00+05:30'),
+        },
       });
 
     for (let i = 1; i <= 9; i++) await complete(i);

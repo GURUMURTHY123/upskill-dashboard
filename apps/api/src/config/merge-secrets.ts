@@ -54,13 +54,17 @@ function quote(key: string, value: string): string {
   if (/[\r\n]/.test(value)) {
     // A newline can only be written as \n inside double quotes.
     if (value.includes('"') || /\\[nr]/.test(value)) {
-      throw new Error(`${key}: a multi-line value that also contains a double quote or a literal "\\n" cannot be written to .env safely.`);
+      throw new Error(
+        `${key}: a multi-line value that also contains a double quote or a literal "\\n" cannot be written to .env safely.`,
+      );
     }
     return `"${value.replace(/\r?\n/g, '\\n')}"`;
   }
   for (const q of ["'", '`']) if (!value.includes(q)) return `${q}${value}${q}`;
   if (!value.includes('"') && !/\\[nr]/.test(value)) return `"${value}"`;
-  throw new Error(`${key}: this value uses every quote style and cannot be written to .env safely.`);
+  throw new Error(
+    `${key}: this value uses every quote style and cannot be written to .env safely.`,
+  );
 }
 
 /** Serialise to .env syntax. Keys are sorted so the file is stable between runs. */
@@ -68,7 +72,8 @@ export function toDotenv(values: EnvMap): string {
   const lines = Object.keys(values)
     .sort()
     .map((key) => {
-      if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new Error(`Refusing to write unsafe variable name: ${key}`);
+      if (!/^[A-Z_][A-Z0-9_]*$/.test(key))
+        throw new Error(`Refusing to write unsafe variable name: ${key}`);
       return `${key}=${quote(key, values[key] ?? '')}`;
     });
   return `${lines.join('\n')}\n`;
@@ -85,5 +90,7 @@ export function parseSecretJson(secretString: string): EnvMap {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new Error('The secret must be a JSON object of KEY: value pairs.');
   }
-  return Object.fromEntries(Object.entries(parsed).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
+  return Object.fromEntries(
+    Object.entries(parsed).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]),
+  );
 }

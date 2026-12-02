@@ -19,9 +19,17 @@ export class MembershipsService {
    * learner and are untouched, so nothing they have learned is lost by moving.
    * This coach loses sight of them straight away; the receiving center gains it.
    */
-  async transfer(principal: Principal, studentId: string, toCenterId: string): Promise<TransferResponse> {
-    if (toCenterId === principal.centerId) throw new ConflictException('The learner is already in that center.');
-    const target = await this.prisma.center.findUnique({ where: { id: toCenterId }, select: { id: true } });
+  async transfer(
+    principal: Principal,
+    studentId: string,
+    toCenterId: string,
+  ): Promise<TransferResponse> {
+    if (toCenterId === principal.centerId)
+      throw new ConflictException('The learner is already in that center.');
+    const target = await this.prisma.center.findUnique({
+      where: { id: toCenterId },
+      select: { id: true },
+    });
     if (!target) throw new NotFoundException('That center does not exist.');
 
     const movedAt = this.clock.now();
@@ -30,9 +38,16 @@ export class MembershipsService {
         where: { studentId, centerId: principal.centerId, leftAt: null },
         data: { leftAt: movedAt },
       }),
-      this.prisma.studentCenterMembership.create({ data: { studentId, centerId: toCenterId, joinedAt: movedAt } }),
+      this.prisma.studentCenterMembership.create({
+        data: { studentId, centerId: toCenterId, joinedAt: movedAt },
+      }),
     ]);
 
-    return { studentId, fromCenterId: principal.centerId, toCenterId, movedAt: movedAt.toISOString() };
+    return {
+      studentId,
+      fromCenterId: principal.centerId,
+      toCenterId,
+      movedAt: movedAt.toISOString(),
+    };
   }
 }

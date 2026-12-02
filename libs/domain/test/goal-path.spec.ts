@@ -28,7 +28,11 @@ describe('buildGoalPaths', () => {
   });
 
   it('returns one path per goal, in goal order', () => {
-    const paths = buildGoalPaths({ goals: ['sql', 'dashboards'], courses: COURSES, progress: ROHAN });
+    const paths = buildGoalPaths({
+      goals: ['sql', 'dashboards'],
+      courses: COURSES,
+      progress: ROHAN,
+    });
     expect(paths.map((p) => p.skill)).toEqual(['sql', 'dashboards']);
   });
 

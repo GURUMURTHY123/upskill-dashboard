@@ -19,7 +19,11 @@ export class LearningRepository {
     const [courses, skills] = await Promise.all([
       this.prisma.course.findMany({
         orderBy: { id: 'asc' },
-        include: { skills: { include: { skill: true } }, prerequisites: true, _count: { select: { lessons: true } } },
+        include: {
+          skills: { include: { skill: true } },
+          prerequisites: true,
+          _count: { select: { lessons: true } },
+        },
       }),
       this.prisma.skill.findMany(),
     ]);
@@ -48,7 +52,11 @@ export class LearningRepository {
     return rows.map((r) => r.studentId);
   }
 
-  async loadSnapshots(studentIds: string[], now: Date, catalog: Catalog): Promise<Map<string, LearnerSnapshot>> {
+  async loadSnapshots(
+    studentIds: string[],
+    now: Date,
+    catalog: Catalog,
+  ): Promise<Map<string, LearnerSnapshot>> {
     if (studentIds.length === 0) return new Map();
     const windowStart = new Date(now.getTime() - ACTIVITY_LOOKBACK_DAYS * DAY_MS);
 
@@ -70,7 +78,12 @@ export class LearningRepository {
       }),
     ]);
 
-    const stats = new Map(perEnrollment.map((g) => [g.enrollmentId, { count: g._count._all, last: g._max.completedAt }]));
+    const stats = new Map(
+      perEnrollment.map((g) => [
+        g.enrollmentId,
+        { count: g._count._all, last: g._max.completedAt },
+      ]),
+    );
     const recentByStudent = new Map<string, Date[]>();
     for (const r of recent) {
       const list = recentByStudent.get(r.enrollment.studentId) ?? [];

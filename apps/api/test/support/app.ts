@@ -12,8 +12,15 @@ export async function startApp(): Promise<INestApplication> {
   return app;
 }
 
-export async function login(app: INestApplication, email: string, password = 'upskill123'): Promise<string> {
-  const res = await request(app.getHttpServer()).post('/api/auth/login').send({ email, password }).expect(200);
+export async function login(
+  app: INestApplication,
+  email: string,
+  password = 'upskill123',
+): Promise<string> {
+  const res = await request(app.getHttpServer())
+    .post('/api/auth/login')
+    .send({ email, password })
+    .expect(200);
   return res.body.accessToken as string;
 }
 

@@ -14,11 +14,21 @@ describe('localDateKey', () => {
 describe('dayKeysEndingAt', () => {
   it('returns N consecutive calendar days, oldest first, ending today', () => {
     expect(dayKeysEndingAt(d('2026-10-06T08:00:00Z'), IST, 7)).toEqual([
-      '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05', '2026-10-06',
+      '2026-09-30',
+      '2026-10-01',
+      '2026-10-02',
+      '2026-10-03',
+      '2026-10-04',
+      '2026-10-05',
+      '2026-10-06',
     ]);
   });
   it('crosses a month boundary correctly', () => {
-    expect(dayKeysEndingAt(d('2026-03-02T08:00:00Z'), 'UTC', 3)).toEqual(['2026-02-28', '2026-03-01', '2026-03-02']);
+    expect(dayKeysEndingAt(d('2026-03-02T08:00:00Z'), 'UTC', 3)).toEqual([
+      '2026-02-28',
+      '2026-03-01',
+      '2026-03-02',
+    ]);
   });
   it('is not thrown off by a daylight-saving change', () => {
     // US clocks go back on 2026-11-01; calendar arithmetic must still give 7 distinct days.
@@ -31,9 +41,10 @@ describe('dayKeysEndingAt', () => {
 describe('activityBuckets and activeDays', () => {
   const now = d('2026-10-06T08:00:00Z');
   const stamps = [
-    d('2026-10-06T02:00:00Z'), d('2026-10-06T03:00:00Z'), // two lessons today
-    d('2026-10-04T10:00:00Z'),                              // one two days ago
-    d('2026-09-29T10:00:00Z'),                              // outside the window
+    d('2026-10-06T02:00:00Z'),
+    d('2026-10-06T03:00:00Z'), // two lessons today
+    d('2026-10-04T10:00:00Z'), // one two days ago
+    d('2026-09-29T10:00:00Z'), // outside the window
   ];
 
   it('counts lessons per day inside the window', () => {

@@ -18,7 +18,10 @@ export class AuthService {
   ) {}
 
   async login({ email, password }: LoginRequest): Promise<LoginResponse> {
-    const coach = await this.prisma.coach.findUnique({ where: { email }, include: { center: true } });
+    const coach = await this.prisma.coach.findUnique({
+      where: { email },
+      include: { center: true },
+    });
     const matches = await compare(password, coach?.passwordHash ?? DUMMY_HASH);
     if (!coach || !matches) throw new UnauthorizedException('Email or password is incorrect.');
 
@@ -31,7 +34,11 @@ export class AuthService {
       id: principal.coachId,
       name: principal.coachName,
       email: principal.email,
-      center: { id: principal.centerId, name: principal.centerName, timezone: principal.centerTimezone },
+      center: {
+        id: principal.centerId,
+        name: principal.centerName,
+        timezone: principal.centerTimezone,
+      },
     };
   }
 
@@ -39,6 +46,11 @@ export class AuthService {
     coach: { id: string; name: string; email: string },
     center: { id: string; name: string; timezone: string },
   ): Coach {
-    return { id: coach.id, name: coach.name, email: coach.email, center: { id: center.id, name: center.name, timezone: center.timezone } };
+    return {
+      id: coach.id,
+      name: coach.name,
+      email: coach.email,
+      center: { id: center.id, name: center.name, timezone: center.timezone },
+    };
   }
 }

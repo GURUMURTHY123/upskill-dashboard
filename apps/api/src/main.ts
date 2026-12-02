@@ -7,7 +7,10 @@ async function bootstrap() {
   const app = await createApp();
   const { port } = app.get(SecretsService).server;
   await app.listen(port);
-  Logger.log(`Upskill API listening on http://localhost:${port}/api  (health: /api/health)`, 'Bootstrap');
+  Logger.log(
+    `Upskill API listening on http://localhost:${port}/api  (health: /api/health)`,
+    'Bootstrap',
+  );
 }
 
 bootstrap();

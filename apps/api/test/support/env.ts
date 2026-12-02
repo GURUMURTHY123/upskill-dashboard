@@ -3,7 +3,8 @@ export const NOW = '2026-10-06T10:00:00+05:30';
 
 // A separate database, so running the suite never wipes the data you demo with.
 export const E2E_DATABASE_URL =
-  process.env.E2E_DATABASE_URL ?? 'postgresql://upskill:upskill@localhost:5438/upskill_test?schema=public';
+  process.env.E2E_DATABASE_URL ??
+  'postgresql://upskill:upskill@localhost:5438/upskill_test?schema=public';
 
 export const ADMIN_DATABASE_URL = E2E_DATABASE_URL.replace(/\/[^/?]+(\?|$)/, '/postgres$1');
 

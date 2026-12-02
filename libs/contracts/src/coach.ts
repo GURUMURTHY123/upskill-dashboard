@@ -27,7 +27,14 @@ export const riskQueueItemSchema = z.object({
     .nullable(),
   /** One line a coach can read without opening the learner. */
   reason: z.string(),
-  lastCheckIn: z.object({ note: z.string(), kind: checkInKindSchema, createdAt: isoDateTime, coachName: z.string() }).nullable(),
+  lastCheckIn: z
+    .object({
+      note: z.string(),
+      kind: checkInKindSchema,
+      createdAt: isoDateTime,
+      coachName: z.string(),
+    })
+    .nullable(),
 });
 
 export const riskQueueSchema = z.object({

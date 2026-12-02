@@ -25,11 +25,17 @@ export class RiskQueueService {
 
     const entries = snapshots.map((snapshot) => {
       const views = buildCourseViews(snapshot, catalog, now);
-      return { views, summary: buildSummary(snapshot, catalog, now, principal.centerTimezone, views) };
+      return {
+        views,
+        summary: buildSummary(snapshot, catalog, now, principal.centerTimezone, views),
+      };
     });
 
     const atRisk = entries.filter((e) => e.summary.status === 'at-risk');
-    const lastNotes = await this.latestCheckIns(principal.centerId, atRisk.map((e) => e.summary.id));
+    const lastNotes = await this.latestCheckIns(
+      principal.centerId,
+      atRisk.map((e) => e.summary.id),
+    );
 
     const items: Array<RiskQueueItem & { hours: number }> = atRisk.map(({ views, summary }) => {
       const stalled = stalledCourses(views);
@@ -37,7 +43,9 @@ export class RiskQueueService {
       return {
         learner: summary,
         daysInactive: worst?.row.daysInactive ?? 0,
-        stalledCourse: worst ? { courseId: worst.row.courseId, title: worst.row.title, percent: worst.row.percent } : null,
+        stalledCourse: worst
+          ? { courseId: worst.row.courseId, title: worst.row.title, percent: worst.row.percent }
+          : null,
         reason: describeRisk(stalled),
         lastCheckIn: lastNotes.get(summary.id) ?? null,
         hours: worst?.hoursInactive ?? 0,
@@ -53,7 +61,10 @@ export class RiskQueueService {
   }
 
   /** The latest note per learner, from THIS center only: notes do not follow a learner to a new center. */
-  private async latestCheckIns(centerId: string, studentIds: string[]): Promise<Map<string, NonNullable<RiskQueueItem['lastCheckIn']>>> {
+  private async latestCheckIns(
+    centerId: string,
+    studentIds: string[],
+  ): Promise<Map<string, NonNullable<RiskQueueItem['lastCheckIn']>>> {
     if (studentIds.length === 0) return new Map();
     const rows = await this.prisma.coachCheckIn.findMany({
       where: { centerId, studentId: { in: studentIds } },
@@ -62,7 +73,15 @@ export class RiskQueueService {
       include: { coach: { select: { name: true } } },
     });
     return new Map(
-      rows.map((r) => [r.studentId, { note: r.note, kind: r.kind, createdAt: r.createdAt.toISOString(), coachName: r.coach.name }]),
+      rows.map((r) => [
+        r.studentId,
+        {
+          note: r.note,
+          kind: r.kind,
+          createdAt: r.createdAt.toISOString(),
+          coachName: r.coach.name,
+        },
+      ]),
     );
   }
 }

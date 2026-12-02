@@ -11,7 +11,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "setup": "npm install && npm run db:up && npm run db:migrate && npm run db:seed",
+    "setup": "node scripts/setup-env.mjs && npm install && npm run db:up && npm run db:wait && npm run db:migrate && npm run db:seed",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
     "db:migrate": "npm run prisma:deploy -w @upskill/api",
@@ -26,12 +26,15 @@
     "test:e2e": "npm run test:e2e -w @upskill/api",
     "typecheck": "npm run build:libs && npm run typecheck -w @upskill/api -w @upskill/web",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:wait": "node scripts/wait-for-db.mjs",
+    "db:seed:literal": "npm run seed -w @upskill/api -- --literal"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
     "concurrently": "^9.1.2",
     "eslint": "^9.18.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "prettier": "^3.4.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.20.0"

@@ -24,15 +24,37 @@ const load = <T>(file: string, schema: z.ZodType<T>): T =>
   schema.parse(JSON.parse(readFileSync(join(DATA, file), 'utf8')));
 
 const iso = z.string().datetime({ offset: true });
-const students = load('students.json', z.array(z.object({ id: z.string(), name: z.string(), goals: z.array(z.string()) })));
-const courses = load('courses.json', z.array(z.object({
-  id: z.string(), title: z.string(), skillsTaught: z.array(z.string()), prerequisites: z.array(z.string()),
-})));
-const enrollments = load('enrollments.json', z.array(z.object({ studentId: z.string(), courseId: z.string(), enrolledAt: iso })));
-const progress = load('progress.json', z.array(z.object({
-  studentId: z.string(), courseId: z.string(), completedLessons: z.number().int().min(0),
-  totalLessons: z.number().int().positive(), lastActiveAt: iso,
-})));
+const students = load(
+  'students.json',
+  z.array(z.object({ id: z.string(), name: z.string(), goals: z.array(z.string()) })),
+);
+const courses = load(
+  'courses.json',
+  z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      skillsTaught: z.array(z.string()),
+      prerequisites: z.array(z.string()),
+    }),
+  ),
+);
+const enrollments = load(
+  'enrollments.json',
+  z.array(z.object({ studentId: z.string(), courseId: z.string(), enrolledAt: iso })),
+);
+const progress = load(
+  'progress.json',
+  z.array(
+    z.object({
+      studentId: z.string(),
+      courseId: z.string(),
+      completedLessons: z.number().int().min(0),
+      totalLessons: z.number().int().positive(),
+      lastActiveAt: iso,
+    }),
+  ),
+);
 
 /**
  * The moment the seed data describes. The JSON's newest activity is 5 Oct 2026, and
@@ -47,8 +69,16 @@ const at = (isoString: string) => new Date(new Date(isoString).getTime() + shift
 const DAY = 86_400_000;
 
 const SKILL_NAMES: Record<string, string> = {
-  html: 'HTML', css: 'CSS', sql: 'SQL', javascript: 'JavaScript', react: 'React',
-  frontend: 'Frontend', data: 'Data', dashboards: 'Dashboards', product: 'Product', 'user-research': 'User research',
+  html: 'HTML',
+  css: 'CSS',
+  sql: 'SQL',
+  javascript: 'JavaScript',
+  react: 'React',
+  frontend: 'Frontend',
+  data: 'Data',
+  dashboards: 'Dashboards',
+  product: 'Product',
+  'user-research': 'User research',
 };
 const skillName = (slug: string) =>
   SKILL_NAMES[slug] ?? slug.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -65,7 +95,11 @@ function spreadCompletions(n: number, enrolledAt: Date, last: Date): Date[] {
 }
 
 async function main() {
-  console.log(literal ? 'Seeding with the original timestamps (--literal).' : `Shifting dates by ${(shiftMs / DAY).toFixed(1)} days so the snapshot is ${anchor.toISOString()}.`);
+  console.log(
+    literal
+      ? 'Seeding with the original timestamps (--literal).'
+      : `Shifting dates by ${(shiftMs / DAY).toFixed(1)} days so the snapshot is ${anchor.toISOString()}.`,
+  );
 
   // Clear in dependency order.
   await prisma.$transaction([
@@ -85,25 +119,37 @@ async function main() {
   ]);
 
   // ---- shared catalogue --------------------------------------------------------------
-  const slugs = [...new Set([...courses.flatMap((c) => c.skillsTaught), ...students.flatMap((s) => s.goals)])].sort();
-  await prisma.skill.createMany({ data: slugs.map((slug) => ({ id: `sk_${slug}`, slug, name: skillName(slug) })) });
+  const slugs = [
+    ...new Set([...courses.flatMap((c) => c.skillsTaught), ...students.flatMap((s) => s.goals)]),
+  ].sort();
+  await prisma.skill.createMany({
+    data: slugs.map((slug) => ({ id: `sk_${slug}`, slug, name: skillName(slug) })),
+  });
 
   await prisma.course.createMany({ data: courses.map((c) => ({ id: c.id, title: c.title })) });
   await prisma.courseSkill.createMany({
-    data: courses.flatMap((c) => c.skillsTaught.map((s) => ({ courseId: c.id, skillId: `sk_${s}` }))),
+    data: courses.flatMap((c) =>
+      c.skillsTaught.map((s) => ({ courseId: c.id, skillId: `sk_${s}` })),
+    ),
   });
   await prisma.coursePrerequisite.createMany({
-    data: courses.flatMap((c) => c.prerequisites.map((p) => ({ courseId: c.id, prerequisiteId: p }))),
+    data: courses.flatMap((c) =>
+      c.prerequisites.map((p) => ({ courseId: c.id, prerequisiteId: p })),
+    ),
   });
 
   // A course's lesson count is the only thing the JSON says about its lessons.
   const lessonCount = new Map<string, number>();
-  for (const p of progress) lessonCount.set(p.courseId, Math.max(lessonCount.get(p.courseId) ?? 0, p.totalLessons));
+  for (const p of progress)
+    lessonCount.set(p.courseId, Math.max(lessonCount.get(p.courseId) ?? 0, p.totalLessons));
   for (const c of courses) lessonCount.set(c.id, lessonCount.get(c.id) ?? 8); // an unenrolled course still needs lessons
   await prisma.lesson.createMany({
     data: courses.flatMap((c) =>
       Array.from({ length: lessonCount.get(c.id)! }, (_, i) => ({
-        id: `${c.id}-l${i + 1}`, courseId: c.id, position: i + 1, title: `Lesson ${i + 1}`,
+        id: `${c.id}-l${i + 1}`,
+        courseId: c.id,
+        position: i + 1,
+        title: `Lesson ${i + 1}`,
       })),
     ),
   });
@@ -116,8 +162,20 @@ async function main() {
   const passwordHash = hashSync('upskill123', 10); // demo logins only; documented in the README
   await prisma.coach.createMany({
     data: [
-      { id: 'coach_blr', centerId: blr.id, email: 'meera@upskill.dev', name: 'Meera Iyer', passwordHash },
-      { id: 'coach_hyd', centerId: hyd.id, email: 'karthik@upskill.dev', name: 'Karthik Reddy', passwordHash },
+      {
+        id: 'coach_blr',
+        centerId: blr.id,
+        email: 'meera@upskill.dev',
+        name: 'Meera Iyer',
+        passwordHash,
+      },
+      {
+        id: 'coach_hyd',
+        centerId: hyd.id,
+        email: 'karthik@upskill.dev',
+        name: 'Karthik Reddy',
+        passwordHash,
+      },
     ],
   });
 
@@ -128,7 +186,9 @@ async function main() {
   });
 
   for (const s of students) {
-    const first = Math.min(...enrollments.filter((e) => e.studentId === s.id).map((e) => at(e.enrolledAt).getTime()));
+    const first = Math.min(
+      ...enrollments.filter((e) => e.studentId === s.id).map((e) => at(e.enrolledAt).getTime()),
+    );
     await prisma.studentCenterMembership.create({
       data: { studentId: s.id, centerId: blr.id, joinedAt: new Date(first - DAY) },
     });
@@ -138,36 +198,50 @@ async function main() {
   for (const e of enrollments) {
     const enrolledAt = at(e.enrolledAt);
     const id = `${e.studentId}-${e.courseId}`;
-    await prisma.enrollment.create({ data: { id, studentId: e.studentId, courseId: e.courseId, enrolledAt } });
+    await prisma.enrollment.create({
+      data: { id, studentId: e.studentId, courseId: e.courseId, enrolledAt },
+    });
 
     const p = progress.find((x) => x.studentId === e.studentId && x.courseId === e.courseId);
     if (!p || p.completedLessons === 0) continue;
     const times = spreadCompletions(p.completedLessons, enrolledAt, at(p.lastActiveAt));
     await prisma.lessonCompletion.createMany({
       data: times.map((completedAt, i) => ({
-        enrollmentId: id, courseId: e.courseId, lessonId: `${e.courseId}-l${i + 1}`, completedAt,
+        enrollmentId: id,
+        courseId: e.courseId,
+        lessonId: `${e.courseId}-l${i + 1}`,
+        completedAt,
       })),
     });
   }
 
-  // ---- one sample check-in, so the log is not empty on first open ----------------------
+  // ---- one example check-in (seeded demo content), so the log is not empty on first open ----
   await prisma.coachCheckIn.create({
     data: {
-      studentId: 's2', coachId: 'coach_blr', centerId: blr.id, kind: 'nudge',
-      note: 'Sample entry: nudged Rohan to pick Building Dashboards back up. Suggested a 20-minute slot this week.',
+      studentId: 's2',
+      coachId: 'coach_blr',
+      centerId: blr.id,
+      kind: 'nudge',
+      note: 'Nudged Rohan to pick Building Dashboards back up. Suggested a 20-minute slot this week.',
       createdAt: new Date(SNAPSHOT.getTime() + shiftMs - DAY),
     },
   });
 
   const counts = {
-    students: await prisma.student.count(), courses: await prisma.course.count(),
-    lessons: await prisma.lesson.count(), enrollments: await prisma.enrollment.count(),
-    completions: await prisma.lessonCompletion.count(), centers: await prisma.center.count(),
+    students: await prisma.student.count(),
+    courses: await prisma.course.count(),
+    lessons: await prisma.lesson.count(),
+    enrollments: await prisma.enrollment.count(),
+    completions: await prisma.lessonCompletion.count(),
+    centers: await prisma.center.count(),
     coaches: await prisma.coach.count(),
   };
   console.log('Seeded:', counts);
 }
 
 main()
-  .catch((e) => { console.error(e); process.exit(1); })
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
   .finally(() => prisma.$disconnect());

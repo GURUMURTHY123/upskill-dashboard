@@ -1,5 +1,10 @@
 import {
-  CourseFacts, CourseStatus, EarnedSkill, LearnerStatus, ProgressFacts, ProgressMap,
+  CourseFacts,
+  CourseStatus,
+  EarnedSkill,
+  LearnerStatus,
+  ProgressFacts,
+  ProgressMap,
 } from './types';
 
 /**
@@ -43,7 +48,10 @@ export function ratioOf(progress: ProgressFacts | undefined): number {
 }
 
 /** A prerequisite the learner never started counts as incomplete. */
-export function arePrerequisitesMet(prerequisiteIds: readonly string[], progress: ProgressMap): boolean {
+export function arePrerequisitesMet(
+  prerequisiteIds: readonly string[],
+  progress: ProgressMap,
+): boolean {
   return prerequisiteIds.every((id) =>
     meets(ratioOf(progress.get(id)), RULES.PREREQUISITE_COMPLETE_MIN_RATIO),
   );

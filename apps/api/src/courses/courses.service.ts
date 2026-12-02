@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { arePrerequisitesMet, isCourseComplete, ratioOf } from '@upskill/domain';
 import type { AvailableCourse, StudentCourse } from '@upskill/contracts';
 import { ClockService } from '../common/clock/clock.service';
@@ -40,19 +45,24 @@ export class CoursesService {
 
     const course = catalog.byId.get(courseId);
     if (!course) throw new NotFoundException('That course does not exist.');
-    if (snapshot.progress.has(courseId)) throw new ConflictException(`Already enrolled in ${course.title}.`);
+    if (snapshot.progress.has(courseId))
+      throw new ConflictException(`Already enrolled in ${course.title}.`);
 
     if (!arePrerequisitesMet(course.prerequisites, snapshot.progress)) {
       const missing = course.prerequisites
         .filter((id) => !isCourseComplete(ratioOf(snapshot.progress.get(id))))
         .map((id) => catalog.byId.get(id)?.title ?? id);
-      throw new UnprocessableEntityException(`Not eligible yet. Complete ${missing.join(' and ')} first.`);
+      throw new UnprocessableEntityException(
+        `Not eligible yet. Complete ${missing.join(' and ')} first.`,
+      );
     }
 
     await this.prisma.enrollment.create({ data: { studentId, courseId, enrolledAt: now } });
 
     const fresh = await this.learning.forStudent(studentId, now);
-    const view = buildCourseViews(fresh.snapshot, fresh.catalog, now).find((v) => v.row.courseId === courseId);
+    const view = buildCourseViews(fresh.snapshot, fresh.catalog, now).find(
+      (v) => v.row.courseId === courseId,
+    );
     return view!.row;
   }
 }

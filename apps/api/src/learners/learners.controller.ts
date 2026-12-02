@@ -16,7 +16,10 @@ export class LearnersController {
 
   @UseGuards(StudentInCenterGuard)
   @Get(':studentId')
-  get(@CurrentPrincipal() principal: Principal, @Param('studentId') studentId: string): Promise<LearnerSummary> {
+  get(
+    @CurrentPrincipal() principal: Principal,
+    @Param('studentId') studentId: string,
+  ): Promise<LearnerSummary> {
     return this.learners.get(principal, studentId);
   }
 

@@ -13,7 +13,10 @@ export class CheckInsController {
   constructor(private readonly checkIns: CheckInsService) {}
 
   @Get()
-  list(@CurrentPrincipal() principal: Principal, @Param('studentId') studentId: string): Promise<CheckIn[]> {
+  list(
+    @CurrentPrincipal() principal: Principal,
+    @Param('studentId') studentId: string,
+  ): Promise<CheckIn[]> {
     return this.checkIns.list(principal, studentId);
   }
 

@@ -2,7 +2,9 @@ import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
 import { ZodValidationPipe } from './zod-validation.pipe';
 
-const pipe = new ZodValidationPipe(z.object({ note: z.string().trim().min(1), kind: z.enum(['a', 'b']).default('a') }));
+const pipe = new ZodValidationPipe(
+  z.object({ note: z.string().trim().min(1), kind: z.enum(['a', 'b']).default('a') }),
+);
 
 describe('ZodValidationPipe', () => {
   it('returns parsed, trimmed and defaulted data', () => {

@@ -14,7 +14,10 @@ describe('mergeLayers: runtime > secrets > profile > common', () => {
   });
 
   it('never copies unrelated process variables into the file', () => {
-    const merged = mergeLayers({ ...layers, runtime: { ...layers.runtime, PATH: '/usr/bin', HOME: '/root' } });
+    const merged = mergeLayers({
+      ...layers,
+      runtime: { ...layers.runtime, PATH: '/usr/bin', HOME: '/root' },
+    });
     expect(merged).not.toHaveProperty('PATH');
     expect(merged).not.toHaveProperty('HOME');
   });
@@ -24,7 +27,9 @@ describe('mergeLayers: runtime > secrets > profile > common', () => {
   });
 
   it('works with missing layers', () => {
-    expect(mergeLayers({ runtime: {}, secrets: { X: '1' }, profile: {}, common: {} })).toEqual({ X: '1' });
+    expect(mergeLayers({ runtime: {}, secrets: { X: '1' }, profile: {}, common: {} })).toEqual({
+      X: '1',
+    });
   });
 });
 
@@ -56,7 +61,7 @@ describe('toDotenv', () => {
 
   it('refuses a name that could break out of the file', () => {
     expect(() => toDotenv({ 'BAD\nINJECT': 'x' })).toThrow(/unsafe variable name/);
-    expect(() => toDotenv({ 'lower': 'x' })).toThrow(/unsafe variable name/);
+    expect(() => toDotenv({ lower: 'x' })).toThrow(/unsafe variable name/);
   });
 });
 
@@ -65,8 +70,10 @@ describe('validateProfile', () => {
     expect(validateProfile(undefined)).toBe('development');
     expect(validateProfile('')).toBe('development');
   });
-  it('accepts the known profiles', () => ['development', 'staging', 'production'].forEach((p) => expect(validateProfile(p)).toBe(p)));
-  it('rejects a typo rather than guessing', () => expect(() => validateProfile('prod')).toThrow(/Invalid profile "prod"/));
+  it('accepts the known profiles', () =>
+    ['development', 'staging', 'production'].forEach((p) => expect(validateProfile(p)).toBe(p)));
+  it('rejects a typo rather than guessing', () =>
+    expect(() => validateProfile('prod')).toThrow(/Invalid profile "prod"/));
 });
 
 describe('parseSecretJson', () => {
