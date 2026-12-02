@@ -9,7 +9,7 @@ A learning dashboard for **coaches**: who is on track, who is at risk, and what 
 
 NestJS · Prisma · PostgreSQL on the back, React · TypeScript · Tailwind on the front, one repo, one command to run it.
 
-**Contents:** [Run it](#run-it) · [What I built](#what-i-built) · [The rules](#the-rules-and-how-i-read-them) · [Architecture](#architecture) · [Data model](#data-model) · [Multi-center](#multi-center) · [Add-ons and what I left out](#add-ons-and-what-i-chose-not-to-build) · [Seed data](#seed-data) · [Secrets and config](#secrets-and-configuration) · [Testing](#testing) · [Using Claude](#how-i-used-claude) · [Not verified](#what-i-did-not-verify)
+**Contents:** [Run it](#run-it) · [What I built](#what-i-built) · [Feature guide](#feature-guide) · [The rules](#the-rules-and-how-i-read-them) · [Architecture](#architecture) · [Data model](#data-model) · [Multi-center](#multi-center) · [Add-ons and what I left out](#add-ons-and-what-i-chose-not-to-build) · [Seed data](#seed-data) · [Secrets and config](#secrets-and-configuration) · [Testing](#testing) · [Using Claude](#how-i-used-claude) · [Not verified](#what-i-did-not-verify)
 
 ---
 
@@ -53,12 +53,12 @@ Health check: `GET http://localhost:4400/api/health` (public; `200` when the dat
 | `npm run db:reset`        | drop everything, re-migrate, re-seed                             |
 | `npm run db:down`         | stop Postgres                                                    |
 
-| Problem                                      | Fix                                                                                                                               |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `npm install` hits a private registry / E401 | `.npmrc` pins the public registry for this repo. If your tooling overrides it, run with `--registry=https://registry.npmjs.org/`. |
-| npm warns about install scripts              | npm 11 blocks them by default. The three Prisma packages that need one are approved in `package.json` (`allowScripts`).           |
-| `connect ECONNREFUSED :5438`                 | Postgres is not running: `npm run db:up`.                                                                                         |
-| Everything looks "at risk" after a few days  | The seed shifts dates to the moment you seed. Re-run `npm run db:seed`.                                                           |
+| Problem                                                                   | Fix                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm install` cannot download packages (registry or authentication error) | The repo's `.npmrc` already points npm at the public registry (`registry.npmjs.org`), so no setup is needed. If you still see an error, check that no environment variable or global npm setting overrides it, or run `npm install --registry=https://registry.npmjs.org/`. |
+| npm warns about install scripts                                           | npm 11 blocks them by default. The three Prisma packages that need one are approved in `package.json` (`allowScripts`).                                                                                                                                                     |
+| `connect ECONNREFUSED :5438`                                              | Postgres is not running: `npm run db:up`.                                                                                                                                                                                                                                   |
+| Everything looks "at risk" after a few days                               | The seed shifts dates to the moment you seed. Re-run `npm run db:seed`.                                                                                                                                                                                                     |
 
 </details>
 
@@ -79,6 +79,64 @@ Everything in the brief, mapped to where it lives.
 | **Multi-center**           | shared vs per-center vs travels-with-the-learner, and enforced, not just described ([multi-center](#multi-center)) |
 | **Health endpoint**        | `GET /api/health`                                                                                                  |
 | **Add-ons**                | at-risk queue, path to goal, check-in log, activity sparkline                                                      |
+
+---
+
+## Feature guide
+
+What each part of the product is, who it is for, and why it exists. Coaches are the users: they sign in, look after the learners in their center, and decide who needs attention.
+
+### Dashboard: the at-risk queue
+
+**What it is.** The home page. Three counts across the whole center (at risk, on track, not started), then a list of every learner who has gone quiet, most overdue first.
+
+**Why it exists.** A coach looks after many learners and cannot open each one to see who is struggling. This answers "who do I need to talk to today?" in one glance. Each row says _why_ the learner is on the list in plain words ("No activity in Building Dashboards for 7 days; 25% complete"), shows their week as a small bar chart, and shows the last note a coach wrote, so you can see what has already been tried.
+
+**What you can do.** **Check in** jumps straight to that learner's check-in box with the cursor ready; **Open** goes to their page.
+
+### Learners: the student picker
+
+**What it is.** A list of every learner in your center. Each card shows who they are, their **goals** (skills they want), their **earned skills** (skills they have), how many of the last 7 days they were **active**, a seven-bar **sparkline** of lessons per day, and a status badge.
+
+**Why it exists.** To choose who to look at, with enough context that you often do not need to open them. On a wide screen the list stays on the left while you read a learner on the right; on a phone the list is the page and choosing someone replaces it.
+
+### A learner's page
+
+One learner, in sections, top to bottom.
+
+**Recommended next.** One course and one sentence about why, built from the learner's goals and which courses unlock which. For Aisha, who wants React: _"Finish JavaScript Essentials (2 lessons left) to unlock React Basics, which teaches React."_ If the recommended course is not yet theirs, an **Enroll** button appears.
+
+**My courses.** Every course the learner is in, with percent complete, lessons done, and a status: **Completed**, **On track**, or **At risk** (no lesson finished for more than 3 days). An at-risk course says how long it has been quiet and suggests a check-in. If a learner joined a course before finishing its prerequisite, the card says so.
+
+**Path to goal.** For each goal, the courses between the learner and that skill, in order. Each step is _completed_, _in progress_, _ready to start_ or _locked_. It turns "why was I recommended this?" into something you can see: the route, and where they are on it.
+
+**Enroll in a course.** The courses a learner could join, joinable ones first. A course whose prerequisite is unfinished shows "Finish X first" instead of a button. When you enrol, the course moves into _My courses_ straight away and you get a confirmation; if the rules refuse (for example a missing prerequisite) you are told why and nothing changes.
+
+### Coach check-ins
+
+**What a check-in is.** A short, dated record of something a coach did or noticed about a learner. There are three kinds:
+
+| Kind      | Use it for                                 | Example                                                   |
+| --------- | ------------------------------------------ | --------------------------------------------------------- |
+| **Note**  | Something you observed or decided          | "Struggling with joins; plans to revisit on the weekend." |
+| **Nudge** | A prompt you sent to get them moving again | "Messaged Rohan to pick Building Dashboards back up."     |
+| **Call**  | A conversation you had                     | "Called Rohan. He was travelling. Rebooked for Thursday." |
+
+**Why it exists.** The dashboard can tell a coach that Rohan has been silent for 7 days. It cannot tell them what happened next. Without a record, three things go wrong: two coaches nudge the same learner twice, nobody knows whether a quiet learner has already been contacted, and a coach who covers for a colleague starts from nothing. A check-in log closes the loop: **spot the problem, act on it, write down what you did, see it next time.**
+
+**How it works.** On a learner's page, choose a kind, write the note (1 to 1000 characters), and save. It appears at the top of that learner's history with your name and the time. The _most recent_ check-in also shows on that learner's row in the at-risk queue, so the next person sees what was last done without opening anything.
+
+**Who can see it.** Only coaches in the **same center**. A check-in belongs to the center that wrote it, so if a learner moves to another center, the new coach starts with a clean log (see [multi-center](#multi-center)). The form says so: _"Only coaches in your center can see this."_
+
+**What it is not.** It does not send anything. A "nudge" records that you nudged someone; sending the message is a separate system (listed under [not built](#add-ons-and-what-i-chose-not-to-build)).
+
+### The activity sparkline
+
+Seven small bars, one per day, oldest to newest, each as tall as the number of lessons finished that day. Quiet days show a faint stub so the week still reads as a week. It appears in the picker, in the queue and on the learner's page, and is described in words for screen readers. It shows at a glance whether a learner is steadily active, bursty, or has stopped, which a single number ("2 of 7 days") cannot.
+
+### Signing in, and who sees what
+
+Coaches sign in with an email and password. You only ever see the learners in **your** center; asking for anyone else's returns "not found". Signing out removes the saved session and wipes every cached answer in the app, so the next person at the same screen never sees the previous coach's learners.
 
 ---
 
@@ -437,7 +495,7 @@ The integration suite uses its own database (`upskill_test`) and a pinned clock,
 
 The brief allows Claude and asks what it was used for. I want to be specific.
 
-**I decided:** the stack; the scope; that progress should be normalised all the way down to lesson completions; real JWT auth for coaches rather than a stub; the three add-ons (at-risk queue, path to goal, check-in log) and adding the sparkline; to use the seed JSON as supplied; and the secrets approach, following the pattern from my day job.
+**I decided:** the stack; the scope; that progress should be normalised all the way down to lesson completions; real JWT auth for coaches rather than a stub; the three add-ons (at-risk queue, path to goal, check-in log) and adding the sparkline; to use the seed JSON as supplied; and how secrets are handled (a single typed `SecretsService`, with a Secrets Manager fetch script for deployed environments).
 
 **Claude (Claude Code) did:** worked through the design with me and proposed options with trade-offs; wrote the domain rules test-first, then the schema, migration, seed, API, web app, tests and this README; ran every suite; and drove the app in a headless browser to check it.
 
