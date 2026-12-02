@@ -4,7 +4,7 @@ Base URL `http://localhost:4400/api`. JSON in, JSON out. Every request and respo
 
 ## Authentication
 
-Send `Authorization: Bearer <token>` on every route except `POST /auth/login` and `GET /health`. A token only identifies the coach; their center is read from the database on each request, so removing a coach revokes access immediately.
+Send `Authorization: Bearer <token>` on every route except `GET /`, `GET /health` and `POST /auth/login`. A token only identifies the coach; their center is read from the database on each request, so removing a coach revokes access immediately.
 
 ## Errors
 
@@ -41,22 +41,23 @@ A rejected body adds per-field detail:
 
 ## Endpoints
 
-| Method | Path                              | Purpose                                                                                                                                                                                        |
-| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/health`                         | **Public.** `{ status, version, uptimeSeconds, checks: { database: "up" \| "down" } }`. `200`, or `503` if the database is down.                                                               |
-| `POST` | `/auth/login`                     | `{ email, password }` → `{ accessToken, coach }`. The email is trimmed and lower-cased. Wrong password and unknown email give the same answer, in the same time.                               |
-| `GET`  | `/auth/me`                        | the signed-in coach and their center                                                                                                                                                           |
-| `GET`  | `/students`                       | **Student picker.** Every learner in the coach's center: goals, earned skills, active days in the last 7, a 7-day activity array, and a status (`on-track`, `at-risk`, `idle`).                |
-| `GET`  | `/students/:id`                   | one learner, same shape                                                                                                                                                                        |
-| `GET`  | `/students/:id/courses`           | **My courses.** Per enrolment: `percent`, `completedLessons`, `totalLessons`, `status` (`completed`, `on-track`, `at-risk`), `daysInactive`, `prerequisitesMet`.                               |
-| `GET`  | `/students/:id/courses/available` | courses the learner is not in, eligible first, each with what is blocking it                                                                                                                   |
-| `POST` | `/students/:id/enrollments`       | **Enrol.** `{ courseId }` → `201` with the new course row. `404` unknown course, `409` already enrolled, `422` prerequisite incomplete.                                                        |
-| `GET`  | `/students/:id/recommendation`    | **Recommend next.** `{ recommendation: { courseId, courseTitle, enrolled, remainingLessons, kind, goalName, target, reason } \| null }`. `kind` is `continue`, `start`, `unlock` or `explore`. |
-| `GET`  | `/students/:id/path`              | **Path to goal.** Per goal: the courses in order, each `completed`, `in-progress`, `ready` or `locked`.                                                                                        |
-| `GET`  | `/risk-queue`                     | **Coach queue.** `{ counts, atRisk: [...] }`: at-risk learners most overdue first, each with a one-line `reason`, the stalled course, and the latest check-in.                                 |
-| `GET`  | `/students/:id/check-ins`         | this center's notes for the learner, newest first (last 50)                                                                                                                                    |
-| `POST` | `/students/:id/check-ins`         | `{ kind: "note" \| "nudge" \| "call", note }`. The note is trimmed, 1 to 1000 characters.                                                                                                      |
-| `POST` | `/students/:id/transfer`          | `{ toCenterId }`. Moves the learner to another center. `409` if they are already there, `404` if the center does not exist.                                                                    |
+| Method | Path                              | Purpose                                                                                                                                                                                                            |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/`                               | **Public.** A friendly front door at `/api` itself: name, version, and where the health check and sign-in are. Without it, opening the base URL in a browser answers not found and looks like the service is down. |
+| `GET`  | `/health`                         | **Public.** `{ status, version, uptimeSeconds, checks: { database: "up" \| "down" } }`. `200`, or `503` if the database is down.                                                                                   |
+| `POST` | `/auth/login`                     | `{ email, password }` → `{ accessToken, coach }`. The email is trimmed and lower-cased. Wrong password and unknown email give the same answer, in the same time.                                                   |
+| `GET`  | `/auth/me`                        | the signed-in coach and their center                                                                                                                                                                               |
+| `GET`  | `/students`                       | **Student picker.** Every learner in the coach's center: goals, earned skills, active days in the last 7, a 7-day activity array, and a status (`on-track`, `at-risk`, `idle`).                                    |
+| `GET`  | `/students/:id`                   | one learner, same shape                                                                                                                                                                                            |
+| `GET`  | `/students/:id/courses`           | **My courses.** Per enrolment: `percent`, `completedLessons`, `totalLessons`, `status` (`completed`, `on-track`, `at-risk`), `daysInactive`, `prerequisitesMet`.                                                   |
+| `GET`  | `/students/:id/courses/available` | courses the learner is not in, eligible first, each with what is blocking it                                                                                                                                       |
+| `POST` | `/students/:id/enrollments`       | **Enrol.** `{ courseId }` → `201` with the new course row. `404` unknown course, `409` already enrolled, `422` prerequisite incomplete.                                                                            |
+| `GET`  | `/students/:id/recommendation`    | **Recommend next.** `{ recommendation: { courseId, courseTitle, enrolled, remainingLessons, kind, goalName, target, reason } \| null }`. `kind` is `continue`, `start`, `unlock` or `explore`.                     |
+| `GET`  | `/students/:id/path`              | **Path to goal.** Per goal: the courses in order, each `completed`, `in-progress`, `ready` or `locked`.                                                                                                            |
+| `GET`  | `/risk-queue`                     | **Coach queue.** `{ counts, atRisk: [...] }`: at-risk learners most overdue first, each with a one-line `reason`, the stalled course, and the latest check-in.                                                     |
+| `GET`  | `/students/:id/check-ins`         | this center's notes for the learner, newest first (last 50)                                                                                                                                                        |
+| `POST` | `/students/:id/check-ins`         | `{ kind: "note" \| "nudge" \| "call", note }`. The note is trimmed, 1 to 1000 characters.                                                                                                                          |
+| `POST` | `/students/:id/transfer`          | `{ toCenterId }`. Moves the learner to another center. `409` if they are already there, `404` if the center does not exist.                                                                                        |
 
 Every `/students/:id/...` route is protected by the center guard: a learner outside the coach's center is a `404`.
 

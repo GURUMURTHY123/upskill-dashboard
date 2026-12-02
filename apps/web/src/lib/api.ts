@@ -2,6 +2,13 @@ import type { ZodType, ZodTypeDef } from 'zod';
 
 const TOKEN_KEY = 'upskill.token';
 
+/**
+ * Where the API lives. By default it is same-origin `/api`: the Vite dev server proxies it
+ * in development, and a reverse proxy (or the host's rewrite rules) does in production. If the API is on
+ * a different host, set VITE_API_BASE_URL when building, e.g. https://api.example.com/api
+ */
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+
 /** localStorage can throw (private mode, blocked storage), so every access is guarded. */
 export const tokenStore = {
   get(): string | null {
@@ -59,7 +66,7 @@ export async function apiFetch<T>(
   const token = tokenStore.get();
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${API_BASE}${path}`, {
       method,
       signal,
       headers: {

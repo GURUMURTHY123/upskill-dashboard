@@ -9,7 +9,7 @@ A learning dashboard for **coaches**: who is on track, who is at risk, and what 
 
 NestJS · Prisma · PostgreSQL on the back, React · TypeScript · Tailwind on the front, one repo, one command to run it.
 
-**Contents:** [Run it](#run-it) · [What I built](#what-i-built) · [Feature guide](#feature-guide) · [The rules](#the-rules-and-how-i-read-them) · [Architecture](#architecture) · [Data model](#data-model) · [Multi-center](#multi-center) · [Add-ons and what I left out](#add-ons-and-what-i-chose-not-to-build) · [Seed data](#seed-data) · [Secrets and config](#secrets-and-configuration) · [Testing](#testing) · [Using Claude](#how-i-used-claude) · [Not verified](#what-i-did-not-verify)
+**Contents:** [Run it](#run-it) · [What I built](#what-i-built) · [Feature guide](#feature-guide) · [The rules](#the-rules-and-how-i-read-them) · [Architecture](#architecture) · [Data model](#data-model) · [Multi-center](#multi-center) · [Add-ons and what I left out](#add-ons-and-what-i-chose-not-to-build) · [Seed data](#seed-data) · [Deploying](#deploying) · [Secrets and config](#secrets-and-configuration) · [Testing](#testing) · [Using Claude](#how-i-used-claude)
 
 ---
 
@@ -183,11 +183,12 @@ upskill-dashboard/
 │   │   │   ├── common/     guards, pipes, filters, clock, decorators
 │   │   │   └── config/     env validation + SecretsService
 │   │   └── test/           integration tests (real Postgres)
-│   └── web/                React + Vite + Tailwind
+│   └── web/                React + Vite + Tailwind (static files, not containerised)
 │       └── src/
 │           ├── features/   auth, learners, courses, recommendations, path, queue, checkins
 │           ├── components/ ui/ (design system) and layout/
 │           └── lib/        api client, query keys, formatting
+├── docker/                 Dockerfile.api and its entrypoint (the API image)
 └── libs/
     ├── domain/             pure business rules. No database, no framework.
     └── contracts/          Zod schemas for every request and response, shared by api and web
@@ -435,6 +436,74 @@ That pinned moment is chosen so the seed's boundary case shows: Priya last did a
 
 ---
 
+## Deploying
+
+The two halves deploy **separately**, and they are different kinds of thing.
+
+| Half         | What it is                                                                                                 | How to ship it                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Frontend** | Static files (HTML, CSS, JavaScript). Vite is only the _build_ tool; nothing from Vite runs in production. | Build once, upload the folder to any static host. **No Docker.**     |
+| **Backend**  | A Node process that needs a Postgres database and secrets.                                                 | A Docker image, run on any container platform.                       |
+| **Database** | PostgreSQL                                                                                                 | A managed Postgres service (or the Compose container for local use). |
+
+### Frontend: static files, no container
+
+```bash
+npm run build -w @upskill/web     # writes apps/web/dist/
+```
+
+Upload `apps/web/dist/` to any static host (Netlify, Vercel, Cloudflare Pages, S3 with CloudFront, GitHub Pages, nginx). Two settings matter:
+
+1. **Single-page-app fallback.** Routes like `/learners/s2` exist only in JavaScript, so the host must serve `index.html` for any path that is not a real file (in Netlify's terms, a rewrite of `/*` to `/index.html`). Without it, refreshing on a deep link is a 404.
+2. **Where the API is.** By default the app calls `/api` on its own origin, which works when the host forwards `/api` to the backend. If the API is on a different host, set it when you build:
+
+   ```bash
+   VITE_API_BASE_URL=https://api.example.com/api npm run build -w @upskill/web
+   ```
+
+   and set `CORS_ORIGIN` on the backend to the frontend's address (below).
+
+To run the frontend locally instead, `npm run dev:web` (Vite dev server, port 5173). That is all "running the frontend" needs.
+
+### Backend: a Docker image
+
+[`docker/Dockerfile.api`](docker/Dockerfile.api) builds the API in three stages, so the final image carries only what runs. It installs production dependencies only, **runs as a non-root user**, has a health check on `/api/health`, and applies pending database migrations on start (set `SKIP_MIGRATIONS=1` if you run them as a separate deploy step).
+
+```bash
+# the API and a Postgres, in containers (API on :4401, so it can sit beside `npm run dev`)
+docker compose --profile app up -d --build
+npm run db:seed                                   # demo data, once (see the warning below)
+
+# the frontend on Vite, talking to the containerised API
+VITE_API_PROXY=http://127.0.0.1:4401 npm run dev:web
+```
+
+To deploy the image, build it, push it to a registry, and run it on any container platform (ECS, Cloud Run, Fly.io, Render, Railway, a VM running Docker):
+
+```bash
+docker build -f docker/Dockerfile.api -t upskill-api .
+```
+
+Environment for a real deployment:
+
+| Variable       | Set it to                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`     | `production` (this also requires a `JWT_SECRET` of 32+ characters)                                |
+| `DATABASE_URL` | your managed Postgres connection string                                                           |
+| `JWT_SECRET`   | a long random value from your secret manager. **Never the demo default in `docker-compose.yml`.** |
+| `CORS_ORIGIN`  | the exact address of the frontend, e.g. `https://app.example.com` (comma-separated for several)   |
+| `PORT`         | the port your platform expects (default `4400`)                                                   |
+
+Point your platform's health check at **`GET /api/health`**: it returns `503` when the database is unreachable, so traffic is held back until the service can really answer.
+
+> **`npm run db:seed` wipes the tables it fills.** It is for demo data. Never point it at a database holding real data.
+
+Before this faces real users you would also add: HTTPS (terminate TLS at the platform or a load balancer), secrets from a manager rather than plain variables (see [secrets](#secrets-and-configuration)), and rate limiting on login at the edge.
+
+**What was verified, and what was not:** I built the image, ran it against a real Postgres, and confirmed the migrations applied on start, it ran as a non-root user, the health check passed, and sign-in and data calls worked. I ran the frontend on Vite against that container in a real browser, including loading a deep link cold and a hard refresh, and checked that a foreign origin is refused by CORS. I did **not** deploy to a real cloud or static host, so no live URL exists, and I did not test TLS.
+
+---
+
 ## Secrets and configuration
 
 Configuration follows one rule: **nothing reads `process.env` except `config/`.** Everything else injects `SecretsService`, which exposes typed, grouped values (`jwt`, `server`, `databaseUrl`, `pinnedNow`).
@@ -464,15 +533,15 @@ Configuration follows one rule: **nothing reads `process.env` except `config/`.*
 
 ## Testing
 
-**210 tests**, in layers, each testing what it is best placed to test.
+**211 tests**, in layers, each testing what it is best placed to test.
 
-| Layer            | Tests | What it covers                                                                                                                                                | Needs a DB? |
-| ---------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------: |
-| `libs/domain`    |    53 | the rules, including both boundaries (exactly 80%, exactly 72 hours), timezone midnight, daylight saving, cycle-safety, determinism                           |     no      |
-| `libs/contracts` |     7 | request normalisation and rejection                                                                                                                           |     no      |
-| API unit         |    47 | config validation, secret merging (round-tripped through a real dotenv parser), error filter, validation pipe, mappers                                        |     no      |
-| API integration  |    59 | real HTTP against a real Postgres: auth, **center isolation**, enrol rules and a double-submit race, transfer (including two at once), **schema constraints** |     yes     |
-| Web              |    44 | whole screens through the real router with a stateful fake API: **the UI after enrolling**, empty/loading/error states, sign-out wiping the cache             |     no      |
+| Layer            | Tests | What it covers                                                                                                                                                                       | Needs a DB? |
+| ---------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------: |
+| `libs/domain`    |    53 | the rules, including both boundaries (exactly 80%, exactly 72 hours), timezone midnight, daylight saving, cycle-safety, determinism                                                  |     no      |
+| `libs/contracts` |     7 | request normalisation and rejection                                                                                                                                                  |     no      |
+| API unit         |    47 | config validation, secret merging (round-tripped through a real dotenv parser), error filter, validation pipe, mappers                                                               |     no      |
+| API integration  |    60 | real HTTP against a real Postgres: auth, **center isolation**, enrol rules and a double-submit race, transfer (including two at once), the public base route, **schema constraints** |     yes     |
+| Web              |    44 | whole screens through the real router with a stateful fake API: **the UI after enrolling**, empty/loading/error states, sign-out wiping the cache                                    |     no      |
 
 The integration suite uses its own database (`upskill_test`) and a pinned clock, so it never touches your demo data and every number is exact.
 
@@ -499,7 +568,7 @@ The brief allows Claude and asks what it was used for. I want to be specific.
 
 **Claude (Claude Code) did:** worked through the design with me and proposed options with trade-offs; wrote the domain rules test-first, then the schema, migration, seed, API, web app, tests and this README; ran every suite; and drove the app in a headless browser to check it.
 
-**What was checked by running it, not just writing it:** all 210 tests; the mutation checks above; the seed's counts and last-activity timestamps against the source JSON; the center-isolation and transfer story over real HTTP; a production build; and the UI at desktop and phone widths with a check for console errors and horizontal overflow.
+**What was checked by running it, not just writing it:** all 211 tests; the mutation checks above; the seed's counts and last-activity timestamps against the source JSON; the center-isolation and transfer story over real HTTP; a production build; and the UI at desktop and phone widths with a check for console errors and horizontal overflow.
 
 Where checking surfaced a real defect, it was fixed rather than waved through (for example: `.env` quoting that corrupted values containing quotes, found by round-tripping through a real parser; and an incremental-build setting that made `nest build` silently drop files).
 

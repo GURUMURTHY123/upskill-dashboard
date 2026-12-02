@@ -1,22 +1,9 @@
 import { Controller, Get, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { HealthResponse } from '@upskill/contracts';
 import { Public } from '../common/decorators/public.decorator';
+import { VERSION } from '../common/version';
 import { PrismaService } from '../prisma/prisma.service';
-
-const VERSION: string = (() => {
-  try {
-    return (
-      JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8')) as {
-        version: string;
-      }
-    ).version;
-  } catch {
-    return 'unknown';
-  }
-})();
 
 /**
  * GET /api/health

@@ -9,6 +9,7 @@ import { CoursesModule } from './courses/courses.module';
 import { HealthModule } from './health/health.module';
 import { LearnersModule } from './learners/learners.module';
 import { MembershipsModule } from './memberships/memberships.module';
+import { MetaModule } from './meta/meta.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RecommendationsModule } from './recommendations/recommendations.module';
 
@@ -24,6 +25,7 @@ import { RecommendationsModule } from './recommendations/recommendations.module'
     ClockModule,
     AuthModule,
     HealthModule,
+    MetaModule,
     LearnersModule,
     CoursesModule,
     RecommendationsModule,

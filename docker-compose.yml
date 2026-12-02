@@ -16,5 +16,28 @@ services:
       timeout: 3s
       retries: 20
 
+  # ---- The API, as a container. Off by default: `docker compose --profile app up -d --build`
+  # The web app is NOT containerised: it is static files, run with `npm run dev:web` or hosted anywhere.
+  api:
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    image: upskill-api
+    container_name: upskill-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: '4400'
+      DATABASE_URL: postgresql://upskill:upskill@db:5432/upskill?schema=public
+      # A demo default so the stack starts. Set your own for anything real (32+ characters).
+      JWT_SECRET: ${JWT_SECRET:-docker-demo-secret-change-me-0123456789abcdef}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+    ports:
+      - '4401:4400' # not 4400, so it can run beside `npm run dev`
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   upskill-pgdata:
