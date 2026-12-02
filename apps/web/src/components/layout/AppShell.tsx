@@ -1,6 +1,7 @@
-import { LayoutDashboard, LogOut, TrendingUp, Users } from 'lucide-react';
+import { LayoutDashboard, LogOut, Moon, Sun, TrendingUp, Users } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Avatar } from '@/components/ui/Avatar';
+import { useTheme } from '@/components/theme/ThemeProvider';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { cn } from '@/lib/cn';
 
@@ -11,6 +12,8 @@ const NAV = [
 
 export function AppShell() {
   const { coach, signOut } = useAuth();
+  const { resolvedTheme, setPreference } = useTheme();
+  const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
   return (
     <div className="min-h-dvh pb-20 md:pb-0">
       <a
@@ -55,6 +58,19 @@ export function AppShell() {
               <p className="text-xs text-ink-muted">{coach?.center.name} center</p>
             </div>
             <Avatar name={coach?.name ?? '?'} />
+            <button
+              type="button"
+              onClick={() => setPreference(nextTheme)}
+              aria-label={`Switch to ${nextTheme} mode`}
+              title={`Switch to ${nextTheme} mode`}
+              className="inline-flex size-10 items-center justify-center rounded-xl text-ink-muted hover:bg-surface-sunken hover:text-ink"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="size-5" aria-hidden />
+              ) : (
+                <Moon className="size-5" aria-hidden />
+              )}
+            </button>
             <button
               type="button"
               onClick={signOut}

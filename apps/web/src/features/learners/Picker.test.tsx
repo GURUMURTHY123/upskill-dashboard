@@ -43,4 +43,26 @@ describe('student picker', () => {
     renderAt('/learners');
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load your learners');
   });
+
+  it('filters learners by the status selected from a dashboard count', async () => {
+    mockApi({ ...signedInRoutes(), 'GET /students': { json: [aisha, rohan] } });
+    renderAt('/learners?status=at-risk');
+
+    expect(await screen.findByText('Rohan Mehta')).toBeInTheDocument();
+    expect(screen.getByText('Showing:')).toHaveTextContent('At risk');
+    expect(screen.queryByText('Aisha Rahman')).not.toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole('link')
+        .find((link) => link.getAttribute('href') === '/learners/s2?status=at-risk'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a useful empty state when a status has no learners', async () => {
+    mockApi({ ...signedInRoutes(), 'GET /students': { json: [aisha, rohan] } });
+    renderAt('/learners?status=idle');
+
+    expect(await screen.findByText('No learners match “Not started”')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Clear filter' })).toHaveAttribute('href', '/learners');
+  });
 });

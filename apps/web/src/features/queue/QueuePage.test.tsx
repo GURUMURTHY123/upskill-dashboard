@@ -48,6 +48,18 @@ describe('coach dashboard', () => {
     expect(await screen.findByText('At risk')).toBeInTheDocument();
     expect(screen.getByText('On track')).toBeInTheDocument();
     expect(screen.getByText('Not started')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /At risk: 1 learners/ })).toHaveAttribute(
+      'href',
+      '/learners?status=at-risk',
+    );
+    expect(screen.getByRole('link', { name: /On track: 2 learners/ })).toHaveAttribute(
+      'href',
+      '/learners?status=on-track',
+    );
+    expect(screen.getByRole('link', { name: /Not started: 0 learners/ })).toHaveAttribute(
+      'href',
+      '/learners?status=idle',
+    );
   });
 
   it('celebrates an empty queue instead of showing a blank box', async () => {

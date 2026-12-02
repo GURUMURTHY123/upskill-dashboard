@@ -25,11 +25,13 @@ function Stat({
   value,
   tone,
   icon,
+  status,
 }: {
   label: string;
   value: number;
   tone: 'warning' | 'success' | 'neutral';
   icon: ReactNode;
+  status: 'at-risk' | 'on-track' | 'idle';
 }) {
   const tones = {
     warning: 'bg-warning-soft text-warning-ink',
@@ -37,7 +39,11 @@ function Stat({
     neutral: 'bg-surface-sunken text-ink-soft',
   };
   return (
-    <div className="flex items-center gap-3 rounded-card border border-line bg-surface-raised p-4 shadow-card">
+    <Link
+      to={`/learners?status=${status}`}
+      aria-label={`${label}: ${value} learners. View learners.`}
+      className="flex items-center gap-3 rounded-card border border-line bg-surface-raised p-4 shadow-card transition hover:-translate-y-px hover:border-brand hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
       <span
         className={cn(
           'inline-flex size-10 shrink-0 items-center justify-center rounded-xl',
@@ -50,7 +56,7 @@ function Stat({
         <p className="tabular text-2xl font-semibold leading-none">{value}</p>
         <p className="mt-1 text-sm text-ink-muted">{label}</p>
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -62,18 +68,21 @@ function Stats({ counts }: { counts: RiskQueue['counts'] }) {
         value={counts.atRisk}
         tone="warning"
         icon={<TriangleAlert className="size-5" aria-hidden />}
+        status="at-risk"
       />
       <Stat
         label="On track"
         value={counts.onTrack}
         tone="success"
         icon={<TrendingUp className="size-5" aria-hidden />}
+        status="on-track"
       />
       <Stat
         label="Not started"
         value={counts.idle}
         tone="neutral"
         icon={<CircleDot className="size-5" aria-hidden />}
+        status="idle"
       />
     </div>
   );

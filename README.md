@@ -88,7 +88,7 @@ What each part of the product is, who it is for, and why it exists. Coaches are 
 
 ### Dashboard: the at-risk queue
 
-**What it is.** The home page. Three counts across the whole center (at risk, on track, not started), then a list of every learner who has gone quiet, most overdue first.
+**What it is.** The home page. Three clickable counts across the whole center (at risk, on track, not started) open the learner list filtered to that status, then a list of every learner who has gone quiet, most overdue first.
 
 **Why it exists.** A coach looks after many learners and cannot open each one to see who is struggling. This answers "who do I need to talk to today?" in one glance. Each row says _why_ the learner is on the list in plain words ("No activity in Building Dashboards for 7 days; 25% complete"), shows their week as a small bar chart, and shows the last note a coach wrote, so you can see what has already been tried.
 
@@ -533,7 +533,7 @@ Configuration follows one rule: **nothing reads `process.env` except `config/`.*
 
 ## Testing
 
-**213 tests**, in layers, each testing what it is best placed to test.
+**217 tests**, in layers, each testing what it is best placed to test.
 
 | Layer            | Tests | What it covers                                                                                                                                                                       | Needs a DB? |
 | ---------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------: |
@@ -541,7 +541,7 @@ Configuration follows one rule: **nothing reads `process.env` except `config/`.*
 | `libs/contracts` |     7 | request normalisation and rejection                                                                                                                                                  |     no      |
 | API unit         |    47 | config validation, secret merging (round-tripped through a real dotenv parser), error filter, validation pipe, mappers                                                               |     no      |
 | API integration  |    60 | real HTTP against a real Postgres: auth, **center isolation**, enrol rules and a double-submit race, transfer (including two at once), the public base route, **schema constraints** |     yes     |
-| Web              |    46 | whole screens through the real router with a stateful fake API: **the UI after enrolling**, empty/loading/error states, sign-out wiping the cache                                    |     no      |
+| Web              |    50 | whole screens through the real router with a stateful fake API: **the UI after enrolling**, empty/loading/error states, sign-out wiping the cache                                    |     no      |
 
 The integration suite uses its own database (`upskill_test`) and a pinned clock, so it never touches your demo data and every number is exact.
 
@@ -551,7 +551,7 @@ The integration suite uses its own database (`upskill_test`) and a pinned clock,
 
 ## Design system and UX
 
-- **Tokens, once.** Every colour is a semantic token in [`styles/index.css`](apps/web/src/styles/index.css) (`bg-surface`, `text-warning-ink`), never a raw palette value, so a rebrand or dark mode is a change in one file. Dark mode follows the system setting and was checked visually, not just defined ([screenshot](docs/screenshots/09-dark-mode.png)).
+- **Tokens, once.** Every colour is a semantic token in [`styles/index.css`](apps/web/src/styles/index.css) (`bg-surface`, `text-warning-ink`), never a raw palette value. The theme follows the system by default; the header toggle switches between light and dark and remembers the choice ([dark-mode screenshot](docs/screenshots/09-dark-mode.png)).
 - **Status is never colour alone.** Each state pairs a colour with an icon and a word (`At risk` with a warning triangle), so it reads in greyscale and for colour-blind users.
 - **Palette:** slate neutrals, indigo brand, emerald on-track, amber at-risk, rose for errors. **Contrast was measured, not assumed**: every text and background pair in the design tokens is at least 4.8:1 in light mode and 5.8:1 in dark (WCAG AA asks for 4.5). The first pass failed on two pairs (secondary text on the page background and on tinted panels, 4.4 and 4.3), and I darkened that one token.
 - **Every section owns its states:** skeleton while loading, a designed empty state, an error with _Try again_. One failing section does not take down the page.
@@ -568,7 +568,7 @@ The brief allows Claude and asks what it was used for. I want to be specific.
 
 **Claude (Claude Code) did:** worked through the design with me and proposed options with trade-offs; wrote the domain rules test-first, then the schema, migration, seed, API, web app, tests and this README; ran every suite; and drove the app in a headless browser to check it.
 
-**What was checked by running it, not just writing it:** all 213 tests; the mutation checks above; the seed's counts and last-activity timestamps against the source JSON; the center-isolation and transfer story over real HTTP; a production build; and the UI at desktop and phone widths with a check for console errors and horizontal overflow.
+**What was checked by running it, not just writing it:** all 217 tests; the mutation checks above; the seed's counts and last-activity timestamps against the source JSON; the center-isolation and transfer story over real HTTP; a production build; and the UI at desktop and phone widths with a check for console errors and horizontal overflow.
 
 Where checking surfaced a real defect, it was fixed rather than waved through (for example: `.env` quoting that corrupted values containing quotes, found by round-tripping through a real parser; and an incremental-build setting that made `nest build` silently drop files).
 

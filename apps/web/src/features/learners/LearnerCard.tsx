@@ -1,5 +1,5 @@
 import type { LearnerSummary } from '@upskill/contracts';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useSearchParams } from 'react-router-dom';
 import { Avatar } from '@/components/ui/Avatar';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Chip } from '@/components/ui/Chip';
@@ -10,12 +10,17 @@ const MAX_EARNED_SHOWN = 3;
 
 /** One row of the student picker: who they are, what they want, what they have, how active they were. */
 export function LearnerCard({ learner }: { learner: LearnerSummary }) {
+  const [searchParams] = useSearchParams();
+  const statusFilter = searchParams.get('status');
+  const to = statusFilter
+    ? `/learners/${learner.id}?status=${encodeURIComponent(statusFilter)}`
+    : `/learners/${learner.id}`;
   const earnedShown = learner.earnedSkills.slice(0, MAX_EARNED_SHOWN);
   const hiddenCount = learner.earnedSkills.length - earnedShown.length;
 
   return (
     <NavLink
-      to={`/learners/${learner.id}`}
+      to={to}
       className={({ isActive }) =>
         cn(
           'block rounded-card border bg-surface-raised p-4 shadow-card transition-all hover:-translate-y-px hover:shadow-lift',

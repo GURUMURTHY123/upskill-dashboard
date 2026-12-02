@@ -15,11 +15,15 @@ import { useLearner } from './api';
 export function LearnerPage() {
   const { studentId = '' } = useParams();
   const [params] = useSearchParams();
+  const statusFilter = params.get('status');
+  const learnersPath = statusFilter
+    ? `/learners?status=${encodeURIComponent(statusFilter)}`
+    : '/learners';
   const { data: learner, isPending, error, refetch } = useLearner(studentId);
 
   const back = (
     <Link
-      to="/learners"
+      to={learnersPath}
       className="mb-3 inline-flex min-h-9 items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink lg:hidden"
     >
       <ChevronLeft className="size-4" aria-hidden />
