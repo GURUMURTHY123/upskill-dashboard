@@ -1,0 +1,244 @@
+// Upskill data model.
+//
+// Three layers, so the multi-center answer is visible in the schema itself:
+//
+//   SHARED          one copy for everyone: the catalogue (skill, course, lesson, ...)
+//   PER-CENTER      scoped to one center: center, coach, membership, check-ins
+//   TRAVELS         belongs to the learner and moves with them: student, goals,
+//                   enrollments, lesson completions
+//
+// Nothing about progress is stored twice. Percent complete, last activity and
+// active days are all derived from `lesson_completion`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CheckInKind {
+  note
+  nudge
+  call
+
+  @@map("check_in_kind")
+}
+
+// ============================================================================
+// SHARED: the catalogue
+// ============================================================================
+
+model Skill {
+  id   String @id @default(cuid())
+  slug String @unique
+  name String
+
+  courses CourseSkill[]
+  goals   StudentGoal[]
+
+  @@map("skill")
+}
+
+model Course {
+  id          String  @id
+  title       String
+  description String?
+
+  skills        CourseSkill[]
+  /// Courses that must be complete before this one.
+  prerequisites CoursePrerequisite[] @relation("CourseRequires")
+  /// Courses that list this one as a prerequisite.
+  unlocks       CoursePrerequisite[] @relation("CourseUnlocks")
+  lessons       Lesson[]
+  enrollments   Enrollment[]
+
+  @@map("course")
+}
+
+/// Which skills a course teaches. Many-to-many, so "who is learning React" is a join, not a scan.
+model CourseSkill {
+  courseId String @map("course_id")
+  skillId  String @map("skill_id")
+
+  course Course @relation(fields: [courseId], references: [id])
+  skill  Skill  @relation(fields: [skillId], references: [id])
+
+  @@id([courseId, skillId])
+  @@index([skillId])
+  @@map("course_skill")
+}
+
+/// A directed edge: `courseId` requires `prerequisiteId`. A self-edge is rejected by a CHECK constraint.
+model CoursePrerequisite {
+  courseId       String @map("course_id")
+  prerequisiteId String @map("prerequisite_id")
+
+  course       Course @relation("CourseRequires", fields: [courseId], references: [id])
+  prerequisite Course @relation("CourseUnlocks", fields: [prerequisiteId], references: [id])
+
+  @@id([courseId, prerequisiteId])
+  @@index([prerequisiteId])
+  @@map("course_prerequisite")
+}
+
+model Lesson {
+  id       String @id @default(cuid())
+  courseId String @map("course_id")
+  /// 1-based order inside the course.
+  position Int
+  title    String
+
+  course      Course             @relation(fields: [courseId], references: [id])
+  completions LessonCompletion[]
+
+  @@unique([courseId, position])
+  /// Lets `lesson_completion` prove a lesson belongs to the course it claims (composite FK).
+  @@unique([id, courseId])
+  @@map("lesson")
+}
+
+// ============================================================================
+// PER-CENTER: who coaches whom, and what a center has written down
+// ============================================================================
+
+model Center {
+  id       String @id @default(cuid())
+  name     String
+  slug     String @unique
+  /// IANA zone. "Active days" and the sparkline are bucketed in this zone.
+  timezone String @default("Asia/Kolkata")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  coaches     Coach[]
+  memberships StudentCenterMembership[]
+  checkIns    CoachCheckIn[]
+
+  @@map("center")
+}
+
+model Coach {
+  id           String   @id @default(cuid())
+  centerId     String   @map("center_id")
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  center   Center         @relation(fields: [centerId], references: [id])
+  checkIns CoachCheckIn[]
+
+  @@index([centerId])
+  @@map("coach")
+}
+
+/// Which center a learner belongs to, as history. Moving center closes the open
+/// row (`left_at`) and opens a new one; nothing the learner earned is touched.
+/// A partial unique index (see migration) allows at most one open row per learner.
+model StudentCenterMembership {
+  id        String    @id @default(cuid())
+  studentId String    @map("student_id")
+  centerId  String    @map("center_id")
+  joinedAt  DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+  leftAt    DateTime? @map("left_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id])
+  center  Center  @relation(fields: [centerId], references: [id])
+
+  @@index([centerId, leftAt])
+  @@index([studentId])
+  @@map("student_center_membership")
+}
+
+/// A coach's note or nudge. Per-center on purpose: coaching notes stay with the
+/// center that wrote them and are not shown to the next center after a transfer.
+model CoachCheckIn {
+  id        String      @id @default(cuid())
+  studentId String      @map("student_id")
+  coachId   String      @map("coach_id")
+  centerId  String      @map("center_id")
+  kind      CheckInKind @default(note)
+  note      String      @db.VarChar(1000)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id])
+  coach   Coach   @relation(fields: [coachId], references: [id])
+  center  Center  @relation(fields: [centerId], references: [id])
+
+  @@index([studentId, centerId, createdAt(sort: Desc)])
+  @@map("coach_check_in")
+}
+
+// ============================================================================
+// TRAVELS WITH THE LEARNER
+// ============================================================================
+
+model Student {
+  id        String   @id
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  memberships StudentCenterMembership[]
+  goals       StudentGoal[]
+  enrollments Enrollment[]
+  checkIns    CoachCheckIn[]
+
+  @@map("student")
+}
+
+model StudentGoal {
+  studentId String   @map("student_id")
+  skillId   String   @map("skill_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id])
+  skill   Skill   @relation(fields: [skillId], references: [id])
+
+  @@id([studentId, skillId])
+  @@index([skillId])
+  @@map("student_goal")
+}
+
+model Enrollment {
+  id         String   @id @default(cuid())
+  studentId  String   @map("student_id")
+  courseId   String   @map("course_id")
+  enrolledAt DateTime @default(now()) @map("enrolled_at") @db.Timestamptz(3)
+
+  student     Student            @relation(fields: [studentId], references: [id])
+  course      Course             @relation(fields: [courseId], references: [id])
+  completions LessonCompletion[]
+
+  /// A learner enrols in a course once.
+  @@unique([studentId, courseId])
+  /// Lets `lesson_completion` prove it belongs to an enrolment in the right course (composite FK).
+  @@unique([id, courseId])
+  @@index([courseId])
+  @@map("enrollment")
+}
+
+/// The only activity record. One row per lesson a learner has finished.
+///
+///   percent complete  = count(rows) / lessons in the course
+///   last activity     = max(completed_at)
+///   active days (7d)  = count(distinct local date of completed_at)
+///
+/// Two composite foreign keys guarantee a completion cannot name a lesson from a
+/// different course than its enrolment, and cannot exist without an enrolment.
+model LessonCompletion {
+  id           String   @id @default(cuid())
+  enrollmentId String   @map("enrollment_id")
+  courseId     String   @map("course_id")
+  lessonId     String   @map("lesson_id")
+  completedAt  DateTime @map("completed_at") @db.Timestamptz(3)
+
+  enrollment Enrollment @relation(fields: [enrollmentId, courseId], references: [id, courseId])
+  lesson     Lesson     @relation(fields: [lessonId, courseId], references: [id, courseId])
+
+  @@unique([enrollmentId, lessonId])
+  @@index([completedAt])
+  @@index([enrollmentId, completedAt])
+  @@map("lesson_completion")
+}

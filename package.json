@@ -1,0 +1,44 @@
+{
+  "name": "upskill-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Upskill: a coach-facing learning dashboard (NestJS + Prisma + React).",
+  "workspaces": [
+    "libs/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "npm install && npm run db:up && npm run db:migrate && npm run db:seed",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run prisma:deploy -w @upskill/api",
+    "db:seed": "npm run seed -w @upskill/api",
+    "db:reset": "npm run prisma:reset -w @upskill/api",
+    "build:libs": "npm run build -w @upskill/domain -w @upskill/contracts",
+    "dev": "npm run build:libs && concurrently -n api,web -c blue,magenta \"npm run start:dev -w @upskill/api\" \"npm run dev -w @upskill/web\"",
+    "dev:api": "npm run build:libs && npm run start:dev -w @upskill/api",
+    "dev:web": "npm run dev -w @upskill/web",
+    "build": "npm run build:libs && npm run build -w @upskill/api && npm run build -w @upskill/web",
+    "test": "npm run test -w @upskill/domain -w @upskill/contracts -w @upskill/api -w @upskill/web",
+    "test:e2e": "npm run test:e2e -w @upskill/api",
+    "typecheck": "npm run build:libs && npm run typecheck -w @upskill/api -w @upskill/web",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.18.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.20.0"
+  },
+  "allowScripts": {
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "prisma": true
+  }
+}

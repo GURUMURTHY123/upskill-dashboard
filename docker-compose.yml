@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: upskill-db
+    environment:
+      POSTGRES_USER: upskill
+      POSTGRES_PASSWORD: upskill
+      POSTGRES_DB: upskill
+    ports:
+      - "5438:5432" # not 5432, so it never collides with a Postgres you already run
+    volumes:
+      - upskill-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U upskill -d upskill"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  upskill-pgdata:
