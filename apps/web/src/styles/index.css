@@ -12,7 +12,7 @@
   /* text. ink-muted is 4.8:1 on surface, so it passes WCAG AA for body text */
   --ink: #0f172a;
   --ink-soft: #334155;
-  --ink-muted: #64748b;
+  --ink-muted: #5d6c83;
   --ink-on-brand: #ffffff;
 
   /* lines */
