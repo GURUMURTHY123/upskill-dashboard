@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Env } from '../../config/env';
+import { SecretsService } from '../../config/secrets';
 
 /**
  * The single source of "now". Anything that depends on the current time asks this,
@@ -8,10 +7,10 @@ import { Env } from '../../config/env';
  */
 @Injectable()
 export class ClockService {
-  constructor(private readonly config: ConfigService<Env, true>) {}
+  constructor(private readonly secrets: SecretsService) {}
 
   now(): Date {
-    const pinned = this.config.get('APP_NOW', { infer: true });
+    const pinned = this.secrets.pinnedNow;
     return pinned ? new Date(pinned) : new Date();
   }
 }

@@ -1,7 +1,7 @@
-import type { ConfigService } from '@nestjs/config';
+import type { SecretsService } from '../../config/secrets';
 import { ClockService } from './clock.service';
 
-const clockWith = (now?: string) => new ClockService({ get: () => now } as unknown as ConfigService<never, true>);
+const clockWith = (now?: string) => new ClockService({ pinnedNow: now } as unknown as SecretsService);
 
 describe('ClockService', () => {
   it('returns the pinned instant when APP_NOW is set', () => {

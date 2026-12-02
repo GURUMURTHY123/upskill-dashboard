@@ -1,4 +1,4 @@
-import { ArgumentsHost, ConflictException, NotFoundException } from '@nestjs/common';
+import { ArgumentsHost, ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 
@@ -11,7 +11,10 @@ function run(exception: unknown) {
 }
 
 describe('AllExceptionsFilter', () => {
-  beforeEach(() => jest.spyOn(console, 'error').mockImplementation(() => undefined));
+  let logged: jest.SpyInstance;
+  beforeEach(() => {
+    logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
   afterEach(() => jest.restoreAllMocks());
 
   it('keeps the status and message of an HttpException', () => {
@@ -40,5 +43,7 @@ describe('AllExceptionsFilter', () => {
     const { code, body } = run(new Error('password=hunter2 at /srv/secret/path.ts'));
     expect(code).toBe(500);
     expect(JSON.stringify(body)).not.toMatch(/hunter2|secret/);
+    // ...but the full detail is still logged for the people who operate the service.
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('hunter2'));
   });
 });

@@ -10,5 +10,5 @@
     "incremental": true,
     "types": ["node", "jest"]
   },
-  "include": ["src", "test", "prisma/seed"]
+  "include": ["src", "test", "prisma/seed", "preBuild"]
 }
