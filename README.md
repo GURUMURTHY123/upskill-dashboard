@@ -18,7 +18,7 @@ NestJS · Prisma · PostgreSQL on the back, React · TypeScript · Tailwind on t
 **You need:** Node 20.19+ (built on 24), npm, and Docker (for Postgres only).
 
 ```bash
-git clone <this repo> && cd upskill-dashboard
+git clone https://github.com/GURUMURTHY123/upskill-dashboard.git && cd upskill-dashboard
 npm run setup      # creates .env, installs, starts Postgres, migrates, seeds
 npm run dev        # API on :4400, web on :5173
 ```
