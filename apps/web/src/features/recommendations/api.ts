@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { recommendationResponseSchema } from '@upskill/contracts';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, getQueryAbortSignal } from '@/lib/api';
 import { keys } from '@/lib/query-keys';
 
 export const useRecommendation = (studentId: string) =>
   useQuery({
     queryKey: keys.recommendation(studentId),
-    queryFn: ({ signal }) =>
+    queryFn: (context) =>
       apiFetch(`/students/${studentId}/recommendation`, {
         schema: recommendationResponseSchema,
-        signal,
+        signal: getQueryAbortSignal(context),
       }),
   });

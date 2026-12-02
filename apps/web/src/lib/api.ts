@@ -59,6 +59,17 @@ interface Options<T> {
   signal?: AbortSignal;
 }
 
+/**
+ * React StrictMode can briefly unsubscribe a query during its development-only mount check.
+ * Keep that request alive in development so the remount can reuse it; production still aborts
+ * requests normally when their query is no longer observed.
+ */
+export function getQueryAbortSignal(context: {
+  readonly signal: AbortSignal;
+}): AbortSignal | undefined {
+  return import.meta.env.PROD ? context.signal : undefined;
+}
+
 export async function apiFetch<T>(
   path: string,
   { method = 'GET', body, schema, signal }: Options<T>,

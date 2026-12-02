@@ -6,23 +6,26 @@ import {
   type StudentCourse,
 } from '@upskill/contracts';
 import { z } from 'zod';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, getQueryAbortSignal } from '@/lib/api';
 import { keys } from '@/lib/query-keys';
 
 export const useCourses = (studentId: string) =>
   useQuery({
     queryKey: keys.courses(studentId),
-    queryFn: ({ signal }) =>
-      apiFetch(`/students/${studentId}/courses`, { schema: z.array(studentCourseSchema), signal }),
+    queryFn: (context) =>
+      apiFetch(`/students/${studentId}/courses`, {
+        schema: z.array(studentCourseSchema),
+        signal: getQueryAbortSignal(context),
+      }),
   });
 
 export const useAvailableCourses = (studentId: string) =>
   useQuery({
     queryKey: keys.available(studentId),
-    queryFn: ({ signal }) =>
+    queryFn: (context) =>
       apiFetch(`/students/${studentId}/courses/available`, {
         schema: z.array(availableCourseSchema),
-        signal,
+        signal: getQueryAbortSignal(context),
       }),
   });
 

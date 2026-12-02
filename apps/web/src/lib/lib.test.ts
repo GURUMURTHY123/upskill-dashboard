@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { ApiError, apiFetch, setUnauthorizedHandler, tokenStore } from './api';
+import { ApiError, apiFetch, getQueryAbortSignal, setUnauthorizedHandler, tokenStore } from './api';
 import { greeting, inactivityLabel, initials, pluralize, weekdayShort } from './format';
 import { mockApi } from '@/test/utils';
 
@@ -80,5 +80,25 @@ describe('apiFetch', () => {
       apiFetch('/auth/login', { method: 'POST', body: {}, schema }),
     ).rejects.toBeInstanceOf(ApiError);
     expect(handler).toHaveBeenCalledTimes(1); // a wrong password is not a dead session
+  });
+});
+
+describe('getQueryAbortSignal', () => {
+  it('does not consume TanStack Query cancellation signals in development', () => {
+    vi.stubEnv('PROD', false);
+    const context = {
+      get signal(): AbortSignal {
+        throw new Error('The development path must not read signal');
+      },
+    };
+
+    expect(getQueryAbortSignal(context)).toBeUndefined();
+  });
+
+  it('passes query cancellation signals through in production', () => {
+    vi.stubEnv('PROD', true);
+    const signal = new AbortController().signal;
+
+    expect(getQueryAbortSignal({ signal })).toBe(signal);
   });
 });

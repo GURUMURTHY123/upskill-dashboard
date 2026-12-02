@@ -13,4 +13,8 @@ async function bootstrap() {
   );
 }
 
-bootstrap();
+bootstrap().catch((error) => {
+  console.log('error', error);
+  Logger.error('Failed to start application:', error instanceof Error ? error.stack : error);
+  process.exit(1);
+});
