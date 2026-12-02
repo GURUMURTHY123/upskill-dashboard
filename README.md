@@ -505,14 +505,4 @@ Where checking surfaced a real defect, it was fixed rather than waved through (f
 
 ---
 
-## What I did not verify
-
-- **No hosted deploy.** I did not deploy it, so there is no live URL. The production path is: `npm run build`, `prisma migrate deploy`, run `node apps/api/dist/main`, serve `apps/web/dist` statically with `/api` proxied to the API.
-- **No Docker images for the app.** Only Postgres runs in Docker. I did not build application images.
-- **`secrets:fetch` has not talked to real AWS.** The merge, precedence, quoting and profile rules are unit tested; the Secrets Manager call itself is not exercised. It was dry-run locally without a secret name.
-- **Browsers:** checked in headless Chrome only.
-- **Scale:** tested with a handful of learners. The queries are set-based (no N+1), but there is no pagination.
-- **A cycle in the course graph** is not blocked by the database (see above).
-- **No Loom.** Two screenshots are in [`docs/screenshots`](docs/screenshots).
-
 See also: [`docs/API.md`](docs/API.md) for the endpoint reference.
