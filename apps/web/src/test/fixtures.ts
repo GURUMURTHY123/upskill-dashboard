@@ -23,6 +23,7 @@ export const rohan: LearnerSummary = {
   name: 'Rohan Mehta',
   status: 'at-risk',
   enrolledCourseCount: 2,
+  movedFrom: null,
   activeDaysLast7: 0,
   activity: week([]),
   goals: [
@@ -36,6 +37,7 @@ export const aisha: LearnerSummary = {
   name: 'Aisha Rahman',
   status: 'on-track',
   enrolledCourseCount: 3,
+  movedFrom: null,
   activeDaysLast7: 6,
   activity: week([1, 1, 1, 1, 1, 1, 0]),
   goals: [{ slug: 'react', name: 'React' }],

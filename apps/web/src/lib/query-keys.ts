@@ -9,4 +9,5 @@ export const keys = {
   path: (id: string) => ['learner', id, 'path'] as const,
   checkIns: (id: string) => ['learner', id, 'check-ins'] as const,
   riskQueue: ['risk-queue'] as const,
+  centers: ['centers'] as const,
 };

@@ -75,6 +75,17 @@ describe('multi-center', () => {
     });
   });
 
+  describe('the centers a learner can be moved to', () => {
+    it('lists every center for a signed-in coach, and nobody else', async () => {
+      const { body } = await api(app).get('/api/centers').set(meera).expect(200);
+      expect(body).toEqual([
+        { id: 'ctr_blr', name: 'Bengaluru', timezone: 'Asia/Kolkata' },
+        { id: 'ctr_hyd', name: 'Hyderabad', timezone: 'Asia/Kolkata' },
+      ]);
+      await api(app).get('/api/centers').expect(401);
+    });
+  });
+
   describe('a learner can move', () => {
     beforeAll(async () => {
       await api(app)
@@ -94,6 +105,7 @@ describe('multi-center', () => {
         studentId: 's2',
         fromCenterId: 'ctr_blr',
         toCenterId: 'ctr_hyd',
+        toCenterName: 'Hyderabad',
       });
     });
 
@@ -119,6 +131,15 @@ describe('multi-center', () => {
         ['c5', 25],
       ]);
       expect(list[0].earnedSkills.map((e: { name: string }) => e.name)).toEqual(['Data', 'SQL']);
+    });
+
+    it('the new coach is told where he came from; learners who never moved say nothing', async () => {
+      const rohan = (await api(app).get('/api/students/s2').set(karthik).expect(200)).body;
+      expect(rohan.movedFrom).toEqual({ centerName: 'Bengaluru', movedAt: expect.any(String) });
+      const list = (await api(app).get('/api/students').set(karthik)).body;
+      expect(list[0].movedFrom.centerName).toBe('Bengaluru');
+      for (const learner of (await api(app).get('/api/students').set(meera)).body)
+        expect(learner.movedFrom).toBeNull();
     });
 
     it("he appears in the new center's queue, not the old one", async () => {
@@ -171,6 +192,8 @@ describe('multi-center', () => {
       // The partial unique index allows only one open membership, so the loser fails with a
       // conflict instead of leaving the learner in two centers or in none.
       expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+      const loser = results.find((r) => r.status === 409)!;
+      expect(loser.body.message).toBe('This learner has already been moved to another center.');
 
       const open = (await api(app).get('/api/students').set(karthik).expect(200)).body.map(
         (s: { id: string }) => s.id,

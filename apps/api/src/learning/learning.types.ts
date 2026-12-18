@@ -18,4 +18,6 @@ export interface LearnerSnapshot {
   progress: Map<string, ProgressFacts>;
   /** Lesson completion instants from the last few days, for the activity window. */
   recentCompletions: Date[];
+  /** The center they left most recently, if they have ever moved. */
+  movedFrom: { centerName: string; movedAt: Date } | null;
 }

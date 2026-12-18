@@ -91,6 +91,12 @@ export function buildSummary(
     activity,
     status: learnerStatus(views.map((v) => ({ status: v.status }))),
     enrolledCourseCount: views.length,
+    movedFrom: snapshot.movedFrom
+      ? {
+          centerName: snapshot.movedFrom.centerName,
+          movedAt: snapshot.movedFrom.movedAt.toISOString(),
+        }
+      : null,
   };
 }
 

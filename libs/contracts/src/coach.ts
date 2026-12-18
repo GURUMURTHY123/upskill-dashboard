@@ -49,6 +49,7 @@ export const transferResponseSchema = z.object({
   studentId: z.string(),
   fromCenterId: z.string(),
   toCenterId: z.string(),
+  toCenterName: z.string(),
   movedAt: isoDateTime,
 });
 

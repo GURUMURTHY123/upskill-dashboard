@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { TransferResponse } from '@upskill/contracts';
 import { ClockService } from '../common/clock/clock.service';
 import { Principal } from '../common/types/principal';
@@ -28,25 +29,34 @@ export class MembershipsService {
       throw new ConflictException('The learner is already in that center.');
     const target = await this.prisma.center.findUnique({
       where: { id: toCenterId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!target) throw new NotFoundException('That center does not exist.');
 
     const movedAt = this.clock.now();
-    await this.prisma.$transaction([
-      this.prisma.studentCenterMembership.updateMany({
-        where: { studentId, centerId: principal.centerId, leftAt: null },
-        data: { leftAt: movedAt },
-      }),
-      this.prisma.studentCenterMembership.create({
-        data: { studentId, centerId: toCenterId, joinedAt: movedAt },
-      }),
-    ]);
+    try {
+      await this.prisma.$transaction([
+        this.prisma.studentCenterMembership.updateMany({
+          where: { studentId, centerId: principal.centerId, leftAt: null },
+          data: { leftAt: movedAt },
+        }),
+        this.prisma.studentCenterMembership.create({
+          data: { studentId, centerId: toCenterId, joinedAt: movedAt },
+        }),
+      ]);
+    } catch (error) {
+      // Two moves of the same learner at once: the "one open membership" index lets only one
+      // win. Say what happened instead of the generic "That already exists."
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
+        throw new ConflictException('This learner has already been moved to another center.');
+      throw error;
+    }
 
     return {
       studentId,
       fromCenterId: principal.centerId,
       toCenterId,
+      toCenterName: target.name,
       movedAt: movedAt.toISOString(),
     };
   }

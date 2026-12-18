@@ -64,7 +64,17 @@ export class LearningRepository {
     const [students, perEnrollment, recent] = await Promise.all([
       this.prisma.student.findMany({
         where: { id: { in: studentIds } },
-        include: { goals: { include: { skill: true } }, enrollments: true },
+        include: {
+          goals: { include: { skill: true } },
+          enrollments: true,
+          // The most recently closed membership is where they came from.
+          memberships: {
+            where: { leftAt: { not: null } },
+            orderBy: { leftAt: 'desc' },
+            take: 1,
+            select: { leftAt: true, center: { select: { name: true } } },
+          },
+        },
       }),
       this.prisma.lessonCompletion.groupBy({
         by: ['enrollmentId'],
@@ -112,6 +122,9 @@ export class LearningRepository {
           goals: s.goals.map((g) => g.skill.slug).sort(),
           progress,
           recentCompletions: recentByStudent.get(s.id) ?? [],
+          movedFrom: s.memberships[0]?.leftAt
+            ? { centerName: s.memberships[0].center.name, movedAt: s.memberships[0].leftAt }
+            : null,
         };
         return [s.id, snapshot] as const;
       }),

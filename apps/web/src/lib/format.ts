@@ -24,6 +24,12 @@ export const formatDateTime = (iso: string): string =>
     minute: '2-digit',
   }).format(new Date(iso));
 
+/** `10 Dec 2026`. A calendar date, for things like "moved here on". */
+export const formatDate = (iso: string): string =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(
+    new Date(iso),
+  );
+
 /** `2026-10-04` -> `Sun`. Parsed at midday UTC so no timezone can push it to another day. */
 export const weekdayShort = (dateKey: string): string =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(

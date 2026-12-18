@@ -24,6 +24,8 @@ export const learnerSummarySchema = z.object({
   activity: z.array(activityBucketSchema).length(7),
   status: learnerStatusSchema,
   enrolledCourseCount: z.number().int().nonnegative(),
+  /** The center they were in before this one, if they have moved. Their progress came with them. */
+  movedFrom: z.object({ centerName: z.string(), movedAt: isoDateTime }).nullable(),
 });
 
 export const prerequisiteRefSchema = z.object({

@@ -112,6 +112,12 @@ One learner, in sections, top to bottom.
 
 **Enroll in a course.** The courses a learner could join, joinable ones first. A course whose prerequisite is unfinished shows "Finish X first" instead of a button. When you enrol, the course moves into _My courses_ straight away and you get a confirmation; if the rules refuse (for example a missing prerequisite) you are told why and nothing changes.
 
+### Moving a learner to another center
+
+**What it is.** A **Move to another center** button at the bottom of a learner's header. It opens a dialog with the other centers and says, before anything happens, what moves and what stays: _"Rohan's courses, lesson progress, activity, goals and earned skills move with them, unchanged. Your check-in notes stay in Bengaluru. After the move, Rohan leaves your list."_ Confirming moves them, shows "Rohan Mehta moved to Hyderabad" and returns to the learner list, which no longer includes them. If the server refuses (for example someone else moved them a moment earlier) the dialog stays open with the reason and nothing changes.
+
+**In the new center** the learner arrives with the same courses, percentages, activity, status and earned skills, and the header says where they came from: _"Moved here from Bengaluru on 10 Dec 2026. Their progress came with them."_ The check-in log starts empty (see [multi-center](#multi-center) for why).
+
 ### Coach check-ins
 
 **What a check-in is.** A short, dated record of something a coach did or noticed about a learner. There are three kinds:
@@ -360,11 +366,11 @@ The hand-written constraints are in the migration SQL (Prisma's schema language 
 
 **A coach sees only their center.** `StudentInCenterGuard` is applied to every route that takes `:studentId`. It checks for an _open membership_ in the coach's center and otherwise answers **404, not 403**, so the API does not even confirm another center's learner exists. List endpoints go through the same membership. The coach's center comes from the **database on every request**, not from the token, so removing a coach cuts access immediately instead of when their token expires.
 
-**A learner can move.** `POST /api/students/:id/transfer` closes the open membership (`left_at`) and opens a new one in a single transaction. That is the whole change: the learner's enrolments, progress, goals and earned skills are untouched, so nothing they learned is lost by moving. History is kept, not overwritten.
+**A learner can move.** `POST /api/students/:id/transfer` closes the open membership (`left_at`) and opens a new one in a single transaction. That is the whole change: the learner's enrolments, progress, goals and earned skills are untouched, so nothing they learned is lost by moving. History is kept, not overwritten, and the learner summary carries `movedFrom` (the center they last left, and when) so the new coach can see the progress was earned elsewhere. If two moves of the same learner race, the "one open membership" index lets one win and the other gets `409 "This learner has already been moved to another center."`
 
 **One deliberate decision: coaching notes do not follow the learner.** A check-in belongs to the center that wrote it. After a transfer the new coach starts with a clean log. That is a product call (a note about a learner's circumstances is not automatically the next center's to read), and it is a one-line change if the product disagrees.
 
-**Try it:** sign in as Meera, open Rohan, and call the transfer endpoint to move him to `ctr_hyd`. Meera loses him immediately (404). Sign in as Karthik and Rohan is there, still at risk, with his courses and 25% progress intact and no notes. [`multi-center.e2e-spec.ts`](apps/api/test/multi-center.e2e-spec.ts) runs this whole story against a real database.
+**Try it:** sign in as Meera, open Rohan, click **Move to another center** and pick Hyderabad. Rohan leaves her list and opening him again says he is not in her center (404). Sign in as Karthik and Rohan is there, still at risk, with his courses and 25% progress intact, a "Moved here from Bengaluru" line, and no notes. The same move from the command line: [`multi-center.e2e-spec.ts`](apps/api/test/multi-center.e2e-spec.ts) runs this whole story against a real database.
 
 ```bash
 # sign in as Meera and keep the token
@@ -377,7 +383,7 @@ curl -X POST localhost:4400/api/students/s2/transfer \
   -d '{"toCenterId":"ctr_hyd"}'
 ```
 
-There is no transfer button or center-admin UI. The brief says a full multi-tenant UI is not required, and I would rather ship the rule that is enforced and tested than a screen that implies features that are not there.
+The move is a coach action on the learner's page (`GET /api/centers` fills the dialog). There is still no center-admin UI for creating centers or coaches; the brief says a full multi-tenant UI is not required.
 
 **What this design does not do yet:** coaches belong to exactly one center; a transfer is initiated by the sending center (there is no receiving-side approval); centers share one catalogue (per-center course variations would need a `center_course` table). Each is a natural extension and none requires changing what exists.
 
@@ -533,15 +539,15 @@ Configuration follows one rule: **nothing reads `process.env` except `config/`.*
 
 ## Testing
 
-**217 tests**, in layers, each testing what it is best placed to test.
+**222 tests**, in layers, each testing what it is best placed to test.
 
-| Layer            | Tests | What it covers                                                                                                                                                                       | Needs a DB? |
-| ---------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------: |
-| `libs/domain`    |    53 | the rules, including both boundaries (exactly 80%, exactly 72 hours), timezone midnight, daylight saving, cycle-safety, determinism                                                  |     no      |
-| `libs/contracts` |     7 | request normalisation and rejection                                                                                                                                                  |     no      |
-| API unit         |    47 | config validation, secret merging (round-tripped through a real dotenv parser), error filter, validation pipe, mappers                                                               |     no      |
-| API integration  |    60 | real HTTP against a real Postgres: auth, **center isolation**, enrol rules and a double-submit race, transfer (including two at once), the public base route, **schema constraints** |     yes     |
-| Web              |    50 | whole screens through the real router with a stateful fake API: **the UI after enrolling**, empty/loading/error states, sign-out wiping the cache                                    |     no      |
+| Layer            | Tests | What it covers                                                                                                                                                                                                        | Needs a DB? |
+| ---------------- | ----: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------: |
+| `libs/domain`    |    53 | the rules, including both boundaries (exactly 80%, exactly 72 hours), timezone midnight, daylight saving, cycle-safety, determinism                                                                                   |     no      |
+| `libs/contracts` |     7 | request normalisation and rejection                                                                                                                                                                                   |     no      |
+| API unit         |    47 | config validation, secret merging (round-tripped through a real dotenv parser), error filter, validation pipe, mappers                                                                                                |     no      |
+| API integration  |    62 | real HTTP against a real Postgres: auth, **center isolation**, enrol rules and a double-submit race, transfer (including two at once, the center list and `movedFrom`), the public base route, **schema constraints** |     yes     |
+| Web              |    53 | whole screens through the real router with a stateful fake API: **the UI after enrolling**, **moving a learner** (confirm, refusal, "moved from" line), empty/loading/error states, sign-out wiping the cache         |     no      |
 
 The integration suite uses its own database (`upskill_test`) and a pinned clock, so it never touches your demo data and every number is exact.
 
@@ -568,7 +574,7 @@ The brief allows Claude and asks what it was used for. I want to be specific.
 
 **Claude (Claude Code) did:** worked through the design with me and proposed options with trade-offs; wrote the domain rules test-first, then the schema, migration, seed, API, web app, tests and this README; ran every suite; and drove the app in a headless browser to check it.
 
-**What was checked by running it, not just writing it:** all 217 tests; the mutation checks above; the seed's counts and last-activity timestamps against the source JSON; the center-isolation and transfer story over real HTTP; a production build; and the UI at desktop and phone widths with a check for console errors and horizontal overflow.
+**What was checked by running it, not just writing it:** all 222 tests; moving a learner in the browser (Meera moves Rohan, Karthik sees the same progress, the "moved from" line and an empty check-in log, at desktop and phone width); the mutation checks above; the seed's counts and last-activity timestamps against the source JSON; the center-isolation and transfer story over real HTTP; a production build; and the UI at desktop and phone widths with a check for console errors and horizontal overflow.
 
 Where checking surfaced a real defect, it was fixed rather than waved through (for example: `.env` quoting that corrupted values containing quotes, found by round-tripping through a real parser; and an incremental-build setting that made `nest build` silently drop files).
 

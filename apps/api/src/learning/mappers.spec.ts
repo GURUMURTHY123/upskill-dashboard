@@ -96,6 +96,7 @@ const aisha: LearnerSnapshot = {
     d('2026-10-04T20:15:00+05:30'),
     d('2026-10-04T08:00:00+05:30'),
   ],
+  movedFrom: null,
 };
 const rohan: LearnerSnapshot = {
   id: 's2',
@@ -106,6 +107,7 @@ const rohan: LearnerSnapshot = {
     ['c5', prog('c5', 3, 12, '2026-09-01T10:00:00+05:30', '2026-09-28T16:40:00+05:30')],
   ]),
   recentCompletions: [],
+  movedFrom: null,
 };
 const priya: LearnerSnapshot = {
   id: 's3',
@@ -115,6 +117,7 @@ const priya: LearnerSnapshot = {
     ['c6', prog('c6', 5, 10, '2026-09-10T11:00:00+05:30', '2026-10-03T21:10:00+05:30')],
   ]),
   recentCompletions: [d('2026-10-03T21:10:00+05:30')],
+  movedFrom: null,
 };
 
 describe('buildCourseViews', () => {
@@ -182,6 +185,7 @@ describe('buildSummary', () => {
       goals: [],
       progress: new Map(),
       recentCompletions: [],
+      movedFrom: null,
     };
     expect(buildSummary(none, catalog, NOW, TZ).status).toBe('idle');
   });

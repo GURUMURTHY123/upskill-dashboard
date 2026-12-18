@@ -36,6 +36,7 @@ describe('learnerSummarySchema', () => {
     earnedSkills: [],
     status: 'on-track',
     enrolledCourseCount: 0,
+    movedFrom: null,
     activeDaysLast7: 0,
     activity: Array.from({ length: 7 }, (_, i) => ({ date: `2026-10-0${i + 1}`, count: 0 })),
   };

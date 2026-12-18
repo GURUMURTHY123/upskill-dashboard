@@ -1,11 +1,17 @@
 import type { LearnerSummary } from '@upskill/contracts';
+import { ArrowRightLeft, History } from 'lucide-react';
+import { useState } from 'react';
 import { Avatar } from '@/components/ui/Avatar';
 import { StatusBadge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { Sparkline } from '@/components/ui/Sparkline';
+import { formatDate } from '@/lib/format';
+import { MoveLearnerDialog } from './MoveLearnerDialog';
 
 export function LearnerHeader({ learner }: { learner: LearnerSummary }) {
+  const [moving, setMoving] = useState(false);
   return (
     <Card className="animate-rise">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -16,6 +22,13 @@ export function LearnerHeader({ learner }: { learner: LearnerSummary }) {
               <h2 className="text-xl font-semibold tracking-tight">{learner.name}</h2>
               <StatusBadge status={learner.status} />
             </div>
+            {learner.movedFrom && (
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
+                <History className="size-3.5" aria-hidden />
+                Moved here from {learner.movedFrom.centerName} on{' '}
+                {formatDate(learner.movedFrom.movedAt)}. Their progress came with them.
+              </p>
+            )}
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
                 <dt className="shrink-0 text-ink-muted sm:w-16">Goals</dt>
@@ -62,6 +75,23 @@ export function LearnerHeader({ learner }: { learner: LearnerSummary }) {
           <Sparkline buckets={learner.activity} className="h-8 w-20" />
         </div>
       </div>
+      <div className="mt-4 flex justify-end border-t border-line pt-3">
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<ArrowRightLeft className="size-4" aria-hidden />}
+          onClick={() => setMoving(true)}
+        >
+          Move to another center
+        </Button>
+      </div>
+      {moving && (
+        <MoveLearnerDialog
+          studentId={learner.id}
+          name={learner.name}
+          onClose={() => setMoving(false)}
+        />
+      )}
     </Card>
   );
 }
